@@ -1,0 +1,9 @@
+{
+  "name": "bc-retirement-calculator",
+  "version": "8.1.0",
+  "private": true,
+  "description": "Offline BC Early Retirement (50-55) Couples Decumulation & Tax Optimizer",
+  "scripts": {
+    "test": "node tests/run_all.js"
+  }
+}

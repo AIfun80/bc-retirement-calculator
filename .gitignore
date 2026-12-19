@@ -1,0 +1,19 @@
+# Dependencies / OS / Temp files
+node_modules/
+*.log
+*.tmp
+*.bak
+*.enc
+.DS_Store
+Thumbs.db
+.env
+.env.*
+
+# Exported ledger spreadsheets & local backups
+*.csv
+Old Versions/
+
+# Private household retirement scenarios (ignore ALL JSON except package metadata)
+*.json
+!package.json
+!package-lock.json
