@@ -191,6 +191,20 @@
     .mc-stat-item { background: #ffffff; border: 1px solid #e9d5ff; border-radius: 8px; padding: 0.85rem; text-align: center; }
     .mc-stat-lbl { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem; }
     .mc-stat-num { font-size: 1.35rem; font-weight: 800; color: #581c87; }
+
+    /* Interactive Canadian Help Info Icons & Popover */
+    .help-tip-btn { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #94a3b8; background: #f1f5f9; color: #334155; font-size: 0.68rem; font-weight: 800; line-height: 1; margin-left: 0.3rem; cursor: pointer; vertical-align: middle; padding: 0; transition: 0.15s; flex-shrink: 0; }
+    .help-tip-btn:hover, .help-tip-btn:focus-visible { background: #2563eb; border-color: #1d4ed8; color: #ffffff; outline: none; }
+    .help-popover { position: fixed; display: none; z-index: 9500; width: min(350px, calc(100vw - 24px)); background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 10px; padding: 0.85rem 0.95rem; box-shadow: 0 12px 28px rgba(15,23,42,0.34); font-size: 0.78rem; line-height: 1.48; text-align: left; }
+    .help-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem; }
+    .help-pop-title { font-weight: 800; font-size: 0.84rem; color: #93c5fd; }
+    .help-pop-close { background: transparent; border: none; color: #94a3b8; font-size: 1rem; line-height: 1; cursor: pointer; padding: 0 0.2rem; }
+    .help-pop-close:hover { color: #ffffff; }
+    .help-pop-body { color: #e2e8f0; margin-bottom: 0.45rem; }
+    .help-pop-tip { font-size: 0.73rem; color: #cbd5e1; background: rgba(255,255,255,0.06); border-left: 3px solid #38bdf8; padding: 0.4rem 0.55rem; border-radius: 0 6px 6px 0; margin-bottom: 0.6rem; }
+    .help-pop-links { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .help-pop-link { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; font-weight: 600; color: #bfdbfe; background: #1e293b; border: 1px solid #3b82f6; border-radius: 999px; padding: 0.25rem 0.6rem; text-decoration: none; transition: 0.15s; }
+    .help-pop-link:hover { background: #1d4ed8; color: #ffffff; border-color: #60a5fa; }
   </style>
 </head>
 <body>
@@ -237,7 +251,7 @@
         <div class="hint" id="realRoiHint">All outputs shown in Today's Real Dollars</div>
       </div>
       <div class="form-group">
-        <label for="returnBasis">ROI Input Basis</label>
+        <label for="returnBasis">ROI Input Basis <button type="button" class="help-tip-btn" data-help="returnBasis" aria-label="Help: ROI Input Basis">?</button></label>
         <select id="returnBasis">
           <option value="nominal" selected>Nominal Returns (Auto-Deflate by CPI)</option>
           <option value="real">Already Real Returns (After Inflation)</option>
@@ -255,7 +269,7 @@
         <div class="hint" id="drawRealSub">Real: ~3.33% after CPI</div>
       </div>
       <div class="form-group">
-        <label for="cppStrategyMode">CPP &amp; OAS Timing Strategy</label>
+        <label for="cppStrategyMode">CPP &amp; OAS Timing Strategy <button type="button" class="help-tip-btn" data-help="cppStrategyMode" aria-label="Help: CPP and OAS Timing Strategy">?</button></label>
         <select id="cppStrategyMode">
           <option value="optimize" selected>Auto-Optimize Both (Best Combo)</option>
           <option value="early60">Early CPP at 60 / OAS at 65</option>
@@ -267,7 +281,7 @@
         <div class="hint">Includes zero-earning dropout &amp; OAS deferral</div>
       </div>
       <div class="form-group">
-        <label for="rrspToTfsaMode">RRSP &rarr; TFSA Meltdown &amp; CRA Cap</label>
+        <label for="rrspToTfsaMode">RRSP &rarr; TFSA Meltdown &amp; CRA Cap <button type="button" class="help-tip-btn" data-help="rrspToTfsaMode" aria-label="Help: RRSP to TFSA Meltdown and CRA Cap">?</button></label>
         <select id="rrspToTfsaMode">
           <option value="smart" selected>Smart Meltdown + $7k/yr TFSA Cap</option>
           <option value="bpa">0% Tax BPA Fill + $7k/yr TFSA Cap</option>
@@ -286,7 +300,7 @@
         <div class="hint">Prorated 50% per &lt;65 partner; essential cost (untouched by guardrails)</div>
       </div>
       <div class="form-group">
-        <label for="guardrailMode">Bear-Market Spending Guardrails</label>
+        <label for="guardrailMode">Bear-Market Spending Guardrails <button type="button" class="help-tip-btn" data-help="guardrailMode" aria-label="Help: Bear-Market Spending Guardrails">?</button></label>
         <select id="guardrailMode">
           <option value="none" selected>Off (Fixed 100% Spending Even in Crashes)</option>
           <option value="trim10">-10% Trim When Return &lt;0% or Market &lt;85%</option>
@@ -295,7 +309,7 @@
         <div class="hint">Temporarily trims discretionary lifestyle; restores to 100% on recovery</div>
       </div>
       <div class="form-group">
-        <label for="survivorScenario">Spousal Survivor / Mortality Stress Test</label>
+        <label for="survivorScenario">Spousal Survivor / Mortality Stress Test <button type="button" class="help-tip-btn" data-help="survivorScenario" aria-label="Help: Spousal Survivor Stress Test">?</button></label>
         <select id="survivorScenario">
           <option value="none" selected>Off (Both Partners Live to Horizon)</option>
           <option value="p1_65">Partner 1 Passes Early at Age 65</option>
@@ -346,7 +360,7 @@
     </div>
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
       <div class="form-group" style="margin-bottom:0;">
-        <label for="wedgeYears">Target Cash Wedge Buffer (Years of Net Shortfall)</label>
+        <label for="wedgeYears">Target Cash Wedge Buffer (Years of Net Shortfall) <button type="button" class="help-tip-btn" data-help="wedgeYears" aria-label="Help: Cash Wedge Buffer">?</button></label>
         <input type="number" id="wedgeYears" value="2.0" min="0" max="5" step="0.5">
         <div class="hint">E.g., 2.0 = 24 months of initial net gap in liquid cash</div>
       </div>
@@ -372,7 +386,7 @@
       </div>
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
         <div class="form-group" style="margin-bottom:0;">
-          <label for="locMode">Standby LOC Downturn Fallback</label>
+          <label for="locMode">Standby LOC Downturn Fallback <button type="button" class="help-tip-btn" data-help="locMode" aria-label="Help: Wealthsimple Standby Portfolio LOC">?</button></label>
           <select id="locMode">
             <option value="off" selected>Off (Use Cash Wedge or Sell Equities)</option>
             <option value="standby">On when Wedge = 0 (Borrow in Downturns)</option>
@@ -434,7 +448,7 @@
             <div class="hint">Age DB begins</div>
           </div>
           <div class="form-group">
-            <label for="p1PensionIndexing">COLA Indexing</label>
+            <label for="p1PensionIndexing">COLA Indexing <button type="button" class="help-tip-btn" data-help="p1PensionIndexing" aria-label="Help: DB Pension Bridge and COLA Indexing">?</button></label>
             <select id="p1PensionIndexing">
               <option value="full" selected>100% CPI Indexed</option>
               <option value="partial">Partial (60% CPI)</option>
@@ -459,7 +473,7 @@
 
       <!-- Spousal RRSP (Partner 2 Funded, Owned by Partner 1) -->
       <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:0.85rem; margin-bottom:0.9rem;">
-        <div style="font-size:0.82rem; font-weight:700; color:#0369a1; margin-bottom:0.55rem;">Spousal RRSP (Partner 2 Funded &bull; P1 Owned)</div>
+        <div style="font-size:0.82rem; font-weight:700; color:#0369a1; margin-bottom:0.55rem;">Spousal RRSP (Partner 2 Funded &bull; P1 Owned) <button type="button" class="help-tip-btn" data-help="p1SpousalRrsp" aria-label="Help: Spousal RRSP and 3-Year Attribution Rule">?</button></div>
         <div class="three-col">
           <div class="form-group" style="margin-bottom:0;">
             <label for="p1SpousalRrsp">Spousal Balance ($)</label>
@@ -496,7 +510,7 @@
           <input type="number" id="p1NonReg" value="0" min="0" step="5000">
         </div>
         <div class="form-group">
-          <label for="p1NonRegMonthly">Monthly Margin / Non-Reg Contrib ($)</label>
+          <label for="p1NonRegMonthly">Monthly Margin / Non-Reg Contrib ($) <button type="button" class="help-tip-btn" data-help="marginNonReg" aria-label="Help: Margin and Non-Registered Account">?</button></label>
           <input type="number" id="p1NonRegMonthly" value="0" min="0" step="50">
           <div class="hint">Plus TFSA overflow above CRA room</div>
         </div>
@@ -504,7 +518,7 @@
 
       <div class="two-col">
         <div class="form-group">
-          <label for="p1TfsaUnusedRoom">Unused TFSA Room Override ($)</label>
+          <label for="p1TfsaUnusedRoom">Unused TFSA Room Override ($) <button type="button" class="help-tip-btn" data-help="unusedRoom" aria-label="Help: Unused TFSA and RRSP Room Overrides">?</button></label>
           <input type="number" id="p1TfsaUnusedRoom" value="0" min="0" step="1000">
           <div class="hint">Historical MyCRA carry-forward</div>
         </div>
@@ -592,7 +606,7 @@
 
         <div class="three-col" style="margin-top:0.75rem; padding-top:0.7rem; border-top:1px dashed #99f6e4;">
           <div class="form-group" style="margin-bottom:0;">
-            <label for="p2AnnualIncome">Gross Annual Earned Income ($)</label>
+            <label for="p2AnnualIncome">Gross Annual Earned Income ($) <button type="button" class="help-tip-btn" data-help="p2AnnualIncome" aria-label="Help: Earned Income, RRSP Cap and DPSP Match">?</button></label>
             <input type="number" id="p2AnnualIncome" value="0" min="0" step="5000">
             <div class="hint">0 = uncapped; &gt;0 caps RRSP &amp; overflows to Margin</div>
           </div>
@@ -629,7 +643,7 @@
           <input type="number" id="p2NonReg" value="0" min="0" step="5000">
         </div>
         <div class="form-group">
-          <label for="p2NonRegMonthly">Monthly Margin / Non-Reg Contrib ($)</label>
+          <label for="p2NonRegMonthly">Monthly Margin / Non-Reg Contrib ($) <button type="button" class="help-tip-btn" data-help="marginNonReg" aria-label="Help: Margin and Non-Registered Account">?</button></label>
           <input type="number" id="p2NonRegMonthly" value="0" min="0" step="50">
           <div class="hint">Plus TFSA &amp; RRSP overflow above CRA room</div>
         </div>
@@ -637,7 +651,7 @@
 
       <div class="two-col">
         <div class="form-group">
-          <label for="p2TfsaUnusedRoom">Unused TFSA Room Override ($)</label>
+          <label for="p2TfsaUnusedRoom">Unused TFSA Room Override ($) <button type="button" class="help-tip-btn" data-help="unusedRoom" aria-label="Help: Unused TFSA and RRSP Room Overrides">?</button></label>
           <input type="number" id="p2TfsaUnusedRoom" value="0" min="0" step="1000">
           <div class="hint">Historical MyCRA carry-forward</div>
         </div>
@@ -682,7 +696,7 @@
   <div class="solver-box">
     <div class="solver-header">
       <div>
-        <h3 style="font-size: 1.15rem; color: #1e3a8a;">3. Multi-Stage Spending &amp; Income Control (Today's Real Dollars)</h3>
+        <h3 style="font-size: 1.15rem; color: #1e3a8a;">3. Multi-Stage Spending &amp; Income Control (Today's Real Dollars) <button type="button" class="help-tip-btn" data-help="resilientSolver" aria-label="Help: Multi-Stage Spending and Resilient Solver">?</button></h3>
         <p style="font-size: 0.85rem; color: #475569; margin-top: 0.2rem;">
           Auto-solve the highest spending that earns a <strong>Resilient</strong> Monte Carlo rating (pick the confidence target), the deterministic ceiling, or set custom targets per stage.
         </p>
@@ -802,7 +816,7 @@
         <div class="hint">E.g., 10%–12% for balanced growth portfolios</div>
       </div>
       <div class="form-group" style="margin-bottom:0;">
-        <label for="mcStressPeriod">Sequence-of-Returns Shock Scenario</label>
+        <label for="mcStressPeriod">Sequence-of-Returns Shock Scenario <button type="button" class="help-tip-btn" data-help="mcStressPeriod" aria-label="Help: Monte Carlo Volatility and Crash Shocks">?</button></label>
         <select id="mcStressPeriod">
           <option value="none" selected>Standard Geometric Brownian Motion</option>
           <option value="bear3">Early Bear Shock: -12% in Year 1, -8% in Year 2</option>
@@ -909,6 +923,7 @@
   </div>
 </div>
 
+<div id="helpPopover" class="help-popover" role="dialog" aria-hidden="true"></div>
 <div id="toast" class="toast">Profile saved successfully!</div>
 <script>
   function formatCurr(val) {
@@ -4782,6 +4797,266 @@
       markMeterStale('Monte Carlo settings changed — re-run the stress test or re-solve the Resilient plan.');
     });
   });
+
+  // --- Interactive Canadian Help Popover & Trusted Reference Links ---
+  const TRUSTED_HELP_DOMAINS = new Set([
+    'www.canada.ca',
+    'www.taxtips.ca',
+    'help.wealthsimple.com',
+    'www.youtube.com'
+  ]);
+
+  function isSafeTrustedHelpUrl(url) {
+    if (typeof url !== 'string' || !url) return false;
+    if (typeof URL === 'function') {
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'https:' && TRUSTED_HELP_DOMAINS.has(parsed.hostname);
+      } catch (_) {
+        return false;
+      }
+    }
+    const m = url.match(/^https:\/\/([^/?#:\\@]+)(?:[/?#]|$)/i);
+    return Boolean(m && TRUSTED_HELP_DOMAINS.has(m[1].toLowerCase()));
+  }
+
+  const HELP_TOPICS = {
+    returnBasis: {
+      title: 'ROI Input Basis (Nominal vs. Real)',
+      body: 'Choose Nominal if you enter headline market returns (e.g., 7.0% before inflation); the engine automatically deflates them by CPI using the Fisher formula. Choose Real if your rates already subtract inflation.',
+      tip: 'All balances, spending targets, and taxes in the ledger are shown in today\'s purchasing power.',
+      links: [
+        { label: 'Ben Felix: Real Returns', url: 'https://www.youtube.com/@BenFelixCSI/search?query=inflation+real+returns' },
+        { label: 'TaxTips: BC Tax Brackets', url: 'https://www.taxtips.ca/taxrates/bc.htm' }
+      ]
+    },
+    cppStrategyMode: {
+      title: 'CPP & OAS Timing Strategy',
+      body: 'Auto-Optimize tests combinations of CPP (60–70) and OAS (65–70) per partner. Starting CPP at 60 reduces payments by 0.6%/mo (-36%); delaying to 70 adds 0.7%/mo (+42%). OAS adds 0.6%/mo when delayed past 65 and gets a +10% boost at age 75.',
+      tip: 'Early retirement zero-earning years are automatically diluted using CPP\'s 17% general dropout rule.',
+      links: [
+        { label: 'CRA: When to Start CPP', url: 'https://www.canada.ca/en/services/benefits/publicpensions/cpp/cpp-benefit/when-start.html' },
+        { label: 'Ben Felix: Delaying CPP', url: 'https://www.youtube.com/@BenFelixCSI/search?query=CPP' }
+      ]
+    },
+    rrspToTfsaMode: {
+      title: 'RRSP \u2192 TFSA Meltdown & CRA Cap',
+      body: 'Smart Meltdown proactively shifts RRSP funds into unused TFSA room in the 19.6% first combined Fed+BC bracket when future age-72+ RRIF minimums risk higher taxes or OAS clawbacks. 0% BPA Fill only shifts tax-free headroom.',
+      tip: 'Surplus cash above CRA\'s annual $7,000 TFSA room (+ carry-forward) overflows into Non-Registered / Margin.',
+      links: [
+        { label: 'CRA: OAS Recovery Tax', url: 'https://www.canada.ca/en/services/benefits/publicpensions/old-age-security/recovery-tax.html' },
+        { label: 'Parallel Wealth: RRSP Meltdown', url: 'https://www.youtube.com/@ParallelWealth/search?query=RRSP+meltdown' }
+      ]
+    },
+    guardrailMode: {
+      title: 'Bear-Market Spending Guardrails',
+      body: 'Temporarily trims discretionary retirement spending by 10% or 15% when real market returns are negative or cumulative markets sit more than 15% below peak. Spending snaps back to 100% once markets recover.',
+      tip: 'Essential pre-65 health costs are never trimmed, and trims are skipped if your portfolio exceeds 115% of its retirement peak.',
+      links: [
+        { label: 'Ben Felix: Withdrawal Rates', url: 'https://www.youtube.com/@BenFelixCSI/search?query=safe+withdrawal+rate' },
+        { label: 'Parallel Wealth: Withdrawals', url: 'https://www.youtube.com/@ParallelWealth/search?query=withdrawal+strategy' }
+      ]
+    },
+    survivorScenario: {
+      title: 'Spousal Survivor Stress Test',
+      body: 'Models one partner passing early: tax-free spousal rollover of RRSP/RRIF, Spousal RRSP, TFSA, Cash Wedge, and Margin accounts; loss of one OAS and pension income splitting; and 60% survivor caps on DB pension and CPP.',
+      tip: 'Surviving spouses often pay higher effective tax on the same household income because only one set of tax brackets remains.',
+      links: [
+        { label: 'CRA: Pension Income Splitting', url: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/pension-income-splitting.html' },
+        { label: 'Parallel Wealth: Survivor Tax', url: 'https://www.youtube.com/@ParallelWealth/search?query=survivor+tax' }
+      ]
+    },
+    wedgeYears: {
+      title: 'Early Retirement Cash Wedge Buffer',
+      body: 'Carves out 1 to 3+ years of initial net portfolio shortfall into liquid HISA/GIC funds inside RRSP/TFSA. In downturns (<1% real return), withdrawals shift to the wedge so depressed equities are not sold.',
+      tip: 'In strong bull markets the wedge refills dynamically; once pensions/CPP/OAS narrow the gap, excess cash releases back to equities.',
+      links: [
+        { label: 'Parallel Wealth: Cash Wedge', url: 'https://www.youtube.com/@ParallelWealth/search?query=cash+wedge' },
+        { label: 'Ben Felix: Sequence Risk', url: 'https://www.youtube.com/@BenFelixCSI/search?query=sequence+of+returns' }
+      ]
+    },
+    locMode: {
+      title: 'Wealthsimple Standby Portfolio LOC',
+      body: 'Alternative to holding cash (active only when Cash Wedge = 0). During downturns, borrows above the lowest 19.6% RRSP bracket instead of selling depressed TFSA/Margin equities, then repays automatically in recovery years.',
+      tip: 'Collateral limit applies strictly to TFSA + Margin/Non-Reg (RRSP/DPSP/LIRA are excluded by Wealthsimple). Enforces LTV margin cure.',
+      links: [
+        { label: 'Wealthsimple: Portfolio LOC', url: 'https://help.wealthsimple.com/hc/en-ca/search?query=Portfolio+Line+of+Credit' },
+        { label: 'Parallel Wealth: TFSA vs Non-Reg', url: 'https://www.youtube.com/@ParallelWealth/search?query=TFSA+non-registered' }
+      ]
+    },
+    p1PensionIndexing: {
+      title: 'DB Pension Bridge & COLA Indexing',
+      body: 'Lifetime DB income continues for life (60% survivor benefit). The Bridge benefit pays only before age 65. Full (100% CPI) preserves real buying power; Partial (60% CPI) or Unindexed erodes gradually with inflation.',
+      tip: 'Enter pension amounts in today\'s dollars; the simulator automatically handles inflation erosion after start age.',
+      links: [
+        { label: 'TaxTips: Company Pensions & DPSP', url: 'https://www.taxtips.ca/pensions/rpp/dpsp.htm' },
+        { label: 'Parallel Wealth: DB Pensions', url: 'https://www.youtube.com/@ParallelWealth/search?query=defined+benefit+pension' }
+      ]
+    },
+    p1SpousalRrsp: {
+      title: 'Spousal RRSP & 3-Year Attribution Rule',
+      body: 'Partner 2 contributes into Partner 1\'s Spousal RRSP using Partner 2\'s RRSP room. Under CRA ITA 146(8.3), withdrawals within the contribution year or the following 2 calendar years attribute back as taxable income to Partner 2.',
+      tip: 'Set "Stop @ P2 Age" to at least 3 years before retirement to season the balance. Mandatory age-72+ RRIF minimums are exempt.',
+      links: [
+        { label: 'CRA: Spousal RRSP Rules', url: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans/contributing-a-rrsp-prpp/contributing-your-spouse-s-common-law-partner-s-rrsps.html' },
+        { label: 'Parallel Wealth: Spousal RRSP', url: 'https://www.youtube.com/@ParallelWealth/search?query=spousal+RRSP' }
+      ]
+    },
+    p2AnnualIncome: {
+      title: 'Earned Income, RRSP Cap & DPSP Match',
+      body: 'Entering Partner 2\'s Gross Annual Earned Income enables CRA\'s 2026 RRSP limit: min(18% \u00d7 salary, $33,810) minus the Employer DPSP Pension Adjustment. Employer matching applies only up to Matched Salary Cap % \u00d7 Match Rate %.',
+      tip: 'Example: $100,000 salary, 6% cap @ 75% match = $4,500/yr DPSP match, leaving $13,500/yr new RRSP room. Excess overflows 1:1 to Margin.',
+      links: [
+        { label: 'CRA: RRSPs & Related Plans', url: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans.html' },
+        { label: 'TaxTips: DPSP & PA Rules', url: 'https://www.taxtips.ca/pensions/rpp/dpsp.htm' }
+      ]
+    },
+    marginNonReg: {
+      title: 'Cash-Funded Margin / Non-Reg Account',
+      body: 'A taxable brokerage account (no borrowing/leverage during working years). Holds direct monthly contributions plus 1:1 overflow once TFSA room (both partners) or Partner 2\'s RRSP room runs out.',
+      tip: 'Applies annual Canadian taxable investment drag, counts toward Standby LOC collateral, and is drawn before TFSA in retirement.',
+      links: [
+        { label: 'TaxTips: BC Tax & Dividends', url: 'https://www.taxtips.ca/taxrates/bc.htm' },
+        { label: 'Parallel Wealth: Non-Reg Accounts', url: 'https://www.youtube.com/@ParallelWealth/search?query=TFSA+non-registered' }
+      ]
+    },
+    unusedRoom: {
+      title: 'Unused TFSA & RRSP Room Overrides',
+      body: 'Enter any prior-year unused carry-forward room from CRA My Account (TFSA) or your latest Notice of Assessment (RRSP). Leave at $0 if caught up \u2014 working years automatically add $7,000 TFSA room and P2\'s new RRSP room.',
+      tip: 'CRA prohibits new RRSP contributions after age 71. Unused TFSA room can also absorb early-retirement RRSP meltdowns.',
+      links: [
+        { label: 'CRA: TFSA Room & Rules', url: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/tax-free-savings-account.html' },
+        { label: 'CRA: RRSP Deduction Limits', url: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans.html' }
+      ]
+    },
+    resilientSolver: {
+      title: 'Multi-Stage Spending & Resilient Solver',
+      body: 'Max Ceiling finds the highest spending assuming smooth zero-volatility returns (~50% real-world odds). Auto-Solve Resilient tests hundreds of volatile paths to find the highest spending hitting your chosen 85%/90%/95% survival rate.',
+      tip: 'Use Go-Go (100%), Slow-Go (~80%), and No-Go (~65%) ratios to match realistic retirement spending curves.',
+      links: [
+        { label: 'Ben Felix: Safe Withdrawal Rates', url: 'https://www.youtube.com/@BenFelixCSI/search?query=safe+withdrawal+rate' },
+        { label: 'Parallel Wealth: Retirement Income', url: 'https://www.youtube.com/@ParallelWealth/search?query=retirement+income' }
+      ]
+    },
+    mcStressPeriod: {
+      title: 'Monte Carlo Volatility & Crash Shocks',
+      body: 'Simulates lifetime return sequences using Geometric Brownian Motion (10%\u201312% annual std dev fits balanced growth portfolios). Early Bear / Severe 3-Yr Shock inject front-loaded crashes right at retirement.',
+      tip: 'Sequence-of-returns risk hits hardest in the first 5 years of retirement before CPP, OAS, and pensions ease portfolio draws.',
+      links: [
+        { label: 'Ben Felix: Sequence of Returns', url: 'https://www.youtube.com/@BenFelixCSI/search?query=sequence+of+returns' },
+        { label: 'TaxTips: OAS Clawback Guide', url: 'https://www.taxtips.ca/seniors/oas-clawback.htm' }
+      ]
+    }
+  };
+
+  let helpHideTimer = null;
+  let helpPinned = false;
+  let activeHelpBtn = null;
+
+  function renderHelpPopoverContent(key) {
+    const topic = HELP_TOPICS[key];
+    if (!topic) return '';
+    const linkHtml = (topic.links || [])
+      .filter(l => isSafeTrustedHelpUrl(l.url))
+      .map(l => `<a class="help-pop-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} &#8599;</a>`)
+      .join('');
+    return `
+      <div class="help-pop-head">
+        <div class="help-pop-title">${escapeHtml(topic.title)}</div>
+        <button type="button" class="help-pop-close" data-help-close="1" aria-label="Close help">&times;</button>
+      </div>
+      <div class="help-pop-body">${escapeHtml(topic.body)}</div>
+      ${topic.tip ? `<div class="help-pop-tip">${escapeHtml(topic.tip)}</div>` : ''}
+      ${linkHtml ? `<div class="help-pop-links">${linkHtml}</div>` : ''}
+    `;
+  }
+
+  function positionHelpPopover(btnEl) {
+    const pop = document.getElementById('helpPopover');
+    if (!pop || !btnEl || typeof btnEl.getBoundingClientRect !== 'function') return;
+    const rect = btnEl.getBoundingClientRect();
+    const popW = pop.offsetWidth || 340;
+    const popH = pop.offsetHeight || 190;
+    const vw = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 1200;
+    const vh = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 800;
+    let left = rect.left + (rect.width / 2) - (popW / 2);
+    left = Math.max(12, Math.min(vw - popW - 12, left));
+    let top = rect.bottom + 8;
+    if (top + popH > vh - 12 && rect.top - popH - 8 > 12) {
+      top = rect.top - popH - 8;
+    } else {
+      top = Math.max(12, Math.min(vh - popH - 12, top));
+    }
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.top = Math.round(top) + 'px';
+  }
+
+  function openHelpPopover(btnEl, pinned = false) {
+    const pop = document.getElementById('helpPopover');
+    if (!pop || !btnEl) return;
+    const key = btnEl.getAttribute ? btnEl.getAttribute('data-help') : (btnEl.dataset && btnEl.dataset.help);
+    if (!key || !HELP_TOPICS[key]) return;
+    if (helpHideTimer) { clearTimeout(helpHideTimer); helpHideTimer = null; }
+    activeHelpBtn = btnEl;
+    helpPinned = Boolean(pinned);
+    pop.innerHTML = renderHelpPopoverContent(key);
+    pop.style.display = 'block';
+    if (pop.setAttribute) pop.setAttribute('aria-hidden', 'false');
+    positionHelpPopover(btnEl);
+  }
+
+  function closeHelpPopover() {
+    const pop = document.getElementById('helpPopover');
+    if (helpHideTimer) { clearTimeout(helpHideTimer); helpHideTimer = null; }
+    helpPinned = false;
+    activeHelpBtn = null;
+    if (!pop) return;
+    pop.style.display = 'none';
+    if (pop.setAttribute) pop.setAttribute('aria-hidden', 'true');
+  }
+
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('mouseover', (e) => {
+      const btn = (e.target && e.target.closest) ? e.target.closest('.help-tip-btn') : null;
+      if (btn) {
+        if (!helpPinned) openHelpPopover(btn, false);
+        return;
+      }
+      if ((e.target && e.target.closest) && e.target.closest('#helpPopover')) {
+        if (helpHideTimer) { clearTimeout(helpHideTimer); helpHideTimer = null; }
+      }
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (helpPinned) return;
+      const fromHelp = (e.target && e.target.closest) ? (e.target.closest('.help-tip-btn') || e.target.closest('#helpPopover')) : null;
+      const toHelp = (e.relatedTarget && e.relatedTarget.closest) ? (e.relatedTarget.closest('.help-tip-btn') || e.relatedTarget.closest('#helpPopover')) : null;
+      if (fromHelp && !toHelp) {
+        if (helpHideTimer) clearTimeout(helpHideTimer);
+        helpHideTimer = setTimeout(() => { if (!helpPinned) closeHelpPopover(); }, 220);
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const closeBtn = (e.target && e.target.closest) ? e.target.closest('[data-help-close]') : null;
+      if (closeBtn) {
+        e.preventDefault();
+        closeHelpPopover();
+        return;
+      }
+      const btn = (e.target && e.target.closest) ? e.target.closest('.help-tip-btn') : null;
+      if (btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (helpPinned && activeHelpBtn === btn) closeHelpPopover();
+        else openHelpPopover(btn, true);
+        return;
+      }
+      const insidePop = (e.target && e.target.closest) ? e.target.closest('#helpPopover') : null;
+      if (!insidePop) closeHelpPopover();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeHelpPopover();
+    });
+  }
 
   // Initial render (restore local browser auto-save if present without writing pristine defaults)
   const restoredAutosave = restoreFromBrowserStorage();

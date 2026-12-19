@@ -118,8 +118,8 @@ function buildSecHarness() {
   };
 }
 
-// 1. Static Security Posture: CSP, Offline Isolation, Zero Inline Event Handlers
-test('Static HTML enforces offline CSP, zero external URLs, and zero inline event attributes', () => {
+// 1. Static Security Posture: CSP, Offline Isolation, Trusted Help-Link Allowlist, Zero Inline Event Handlers
+test('Static HTML enforces offline CSP, zero external asset loads, allowlisted help links, and zero inline event attributes', () => {
   const cspMatch = html.match(/<meta\s+http-equiv=["']Content-Security-Policy["']\s+content="([^"]+)"/i);
   assert(cspMatch, 'Missing Content-Security-Policy meta tag');
   const csp = cspMatch[1];
@@ -128,7 +128,19 @@ test('Static HTML enforces offline CSP, zero external URLs, and zero inline even
   });
   assert(!csp.includes('frame-ancestors'), 'CSP meta tag must not include frame-ancestors (unsupported in <meta>)');
   assert(!/\son[a-z]+\s*=/i.test(html), 'Found inline event handler attribute (onclick/onchange/oninput/etc.) in document');
-  assert(!/https?:\/\//i.test(html), 'Found external HTTP/HTTPS URL reference in standalone offline document');
+  // Zero external script/img/stylesheet/fetch/XHR/CSS-url resource loading
+  assert(!/<(?:script|img|iframe|object|embed|source|audio|video)\b[^>]*\bsrc\s*=\s*["']https?:/i.test(html), 'Found external media/script src URL');
+  assert(!/<link\b[^>]*\bhref\s*=\s*["']https?:/i.test(html), 'Found external <link> href URL');
+  assert(!/\bfetch\s*\(|XMLHttpRequest|url\(\s*["']?https?:/i.test(html), 'Found network request or external CSS url()');
+  // Every URL in the document must be HTTPS and on the explicit Canadian help-link allowlist
+  const allowedDomains = new Set(['www.canada.ca', 'www.taxtips.ca', 'help.wealthsimple.com', 'www.youtube.com']);
+  const foundUrls = html.match(/https?:\/\/[^\s"'<>`]+/gi) || [];
+  assert(foundUrls.length >= 10, `Expected curated Canadian help URLs, found ${foundUrls.length}`);
+  foundUrls.forEach(u => {
+    const parsed = new URL(u);
+    assert.strictEqual(parsed.protocol, 'https:', `Non-HTTPS URL disallowed: ${u}`);
+    assert(allowedDomains.has(parsed.hostname), `Untrusted URL domain disallowed: ${u}`);
+  });
   assert(!/\beval\s*\(|new\s+Function\s*\(/i.test(scriptContent), 'Found dynamic code execution (eval / new Function)');
 });
 
@@ -391,6 +403,31 @@ test('Combined attack scenario JSON import produces sanitized CSV headers/rows w
   assert.strictEqual(h.el('locInterestRate').value, '20', 'Attack JSON locInterestRate must clamp to 20');
   assert.strictEqual(h.el('locLtvPct').value, '10', 'Negative attack JSON locLtvPct must clamp to 10');
   assert(!/NaN|Infinity/i.test(csv), 'CSV must not contain NaN or Infinity after attack JSON import');
+});
+
+// 8. Interactive Canadian Help Popover Coverage & URL Security
+test('All data-help buttons map to valid HELP_TOPICS entries with safe HTTPS target=_blank noopener links', () => {
+  const h = buildSecHarness();
+  const keysInHtml = [...html.matchAll(/data-help="([^"]+)"/g)].map(m => m[1]);
+  assert(keysInHtml.length >= 14, `Expected >=14 help icons, found ${keysInHtml.length}`);
+  const topics = h.eval('HELP_TOPICS');
+  const uniqueKeys = [...new Set(keysInHtml)];
+  uniqueKeys.forEach(k => {
+    assert(topics[k], `Missing HELP_TOPICS entry for data-help="${k}"`);
+    const rendered = h.ctx.renderHelpPopoverContent(k);
+    assert(rendered.includes('help-pop-title') && rendered.includes('help-pop-body'), `Incomplete popover markup for "${k}"`);
+    const anchorMatches = rendered.match(/<a\b[^>]*>/gi) || [];
+    assert(anchorMatches.length >= 1, `Expected at least 1 reference link for "${k}"`);
+    anchorMatches.forEach(a => {
+      assert(a.includes('target="_blank"'), `Link missing target="_blank" in "${k}": ${a}`);
+      assert(a.includes('rel="noopener noreferrer"'), `Link missing rel="noopener noreferrer" in "${k}": ${a}`);
+    });
+  });
+  // Verify helper rejects non-https, javascript:, and untrusted domains
+  assert.strictEqual(h.ctx.isSafeTrustedHelpUrl('https://www.canada.ca/en.html'), true);
+  assert.strictEqual(h.ctx.isSafeTrustedHelpUrl('http://www.canada.ca/en.html'), false);
+  assert.strictEqual(h.ctx.isSafeTrustedHelpUrl('javascript:alert(1)'), false);
+  assert.strictEqual(h.ctx.isSafeTrustedHelpUrl('https://evil.example.com/phish'), false);
 });
 
 console.log(`\nSecurity Summary: ${passed} passed, ${failed} failed.`);
