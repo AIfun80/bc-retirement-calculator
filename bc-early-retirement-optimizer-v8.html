@@ -205,6 +205,38 @@
     .help-pop-links { display: flex; flex-wrap: wrap; gap: 0.4rem; }
     .help-pop-link { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; font-weight: 600; color: #bfdbfe; background: #1e293b; border: 1px solid #3b82f6; border-radius: 999px; padding: 0.25rem 0.6rem; text-decoration: none; transition: 0.15s; }
     .help-pop-link:hover { background: #1d4ed8; color: #ffffff; border-color: #60a5fa; }
+
+    /* Lump-Sum Cash Flows, Scenario Compare, Encryption Modal & Mobile Polish */
+    .lumpsum-panel { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px dashed #93c5fd; }
+    .lumpsum-row { display: grid; grid-template-columns: 2fr 0.8fr 1fr auto; gap: 0.6rem; align-items: end; background: #ffffff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 0.6rem 0.75rem; }
+    .compare-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.75rem; }
+    .compare-panel { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 1.25rem; overflow-x: auto; }
+    .compare-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 520px; }
+    .compare-table th, .compare-table td { padding: 0.45rem 0.6rem; border-bottom: 1px solid #e2e8f0; text-align: right; }
+    .compare-table th:first-child, .compare-table td:first-child { text-align: left; font-weight: 700; color: var(--primary); }
+    .compare-delta-pos { color: #047857; font-weight: 700; }
+    .compare-delta-neg { color: #dc2626; font-weight: 700; }
+    .btn-encrypt-on { background: #eef2ff; color: #3730a3; border-color: #818cf8; }
+    .btn-encrypt-on:hover { background: #e0e7ff; }
+    .crypto-modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; align-items: center; justify-content: center; z-index: 9800; padding: 1rem; }
+    .crypto-modal { background: #ffffff; border-radius: 12px; width: min(420px, 100%); padding: 1.35rem 1.5rem; box-shadow: 0 20px 50px rgba(15,23,42,0.35); border: 1px solid #cbd5e1; }
+    .crypto-modal h3 { font-size: 1.05rem; color: var(--primary); margin-bottom: 0.4rem; }
+    .crypto-modal p { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-bottom: 0.9rem; }
+    .crypto-err { color: #b91c1c; font-size: 0.78rem; font-weight: 600; min-height: 1.1em; margin: 0.35rem 0 0.65rem; }
+    .tag-ev-pt { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
+    .tag-ev-lump-pos { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .tag-ev-lump-neg { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+
+    @media (max-width: 760px) {
+      body { padding: 0.75rem 0.45rem; }
+      .container { padding: 1.1rem; border-radius: 10px; }
+      h1 { font-size: 1.35rem; }
+      .header-actions-wrap { align-items: flex-start; width: 100%; }
+      .save-status { text-align: left; }
+      #mcResultsBlock { grid-template-columns: 1fr !important; }
+      .lumpsum-row { grid-template-columns: 1fr 1fr; }
+      .table-container { -webkit-overflow-scrolling: touch; }
+    }
   </style>
 </head>
 <body>
@@ -214,13 +246,15 @@
     <div>
       <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.35rem; flex-wrap:wrap;">
         <h1>BC Early Retirement Decumulation & Tax Optimizer</h1>
-        <span class="badge-early">&#10003; Statutory Edition v8.1 (Surplus Cash Reinvestment, Jan 1 CRA RRIF & BC 5.60% Tax)</span>
+        <span class="badge-early">&#10003; Statutory Edition v8.2 (After-Tax Estate, Margin ACB, A/B Compare &amp; Encrypted Save)</span>
       </div>
       <p class="subtitle">Real-dollar inflation-adjusted decumulation for BC couples: BC 5.60% statutory baseline, Spousal Tax Credit, bracket-preserving RRSP meltdown + TFSA top-up, CRA Jan 1 RRIF minimums (ITR 7308), guaranteed income surplus reinvestment, and non-double-counted Cash Wedge buffer.</p>
     </div>
     
     <div class="header-actions-wrap">
       <div class="header-actions">
+        <button type="button" class="btn-tool" id="btnToggleEncrypt" title="Optionally encrypt saved JSON files with AES-GCM passphrase">&#128275; Plain JSON</button>
+        <button type="button" class="help-tip-btn" data-help="encryptSave" aria-label="Help: Encrypted JSON Saving">?</button>
         <button type="button" class="btn-tool btn-save" id="btnSaveScenario" title="Save scenario (overwrites linked file in place, or downloads JSON)">&#128190; Save</button>
         <button type="button" class="btn-tool" id="btnSaveAsScenario" title="Save scenario to a new JSON file">&#128190; Save As</button>
         <button type="button" class="btn-tool" id="btnLoadScenario" title="Open and link a local or Google Drive JSON scenario file">&#128194; Open</button>
@@ -504,15 +538,33 @@
         </div>
       </div>
 
-      <div class="two-col">
+      <div class="three-col">
         <div class="form-group">
-          <label for="p1NonReg">Current Margin / Non-Reg Balance ($)</label>
+          <label for="p1NonReg">Current Margin / Non-Reg ($)</label>
           <input type="number" id="p1NonReg" value="0" min="0" step="5000">
         </div>
         <div class="form-group">
-          <label for="p1NonRegMonthly">Monthly Margin / Non-Reg Contrib ($) <button type="button" class="help-tip-btn" data-help="marginNonReg" aria-label="Help: Margin and Non-Registered Account">?</button></label>
+          <label for="p1NonRegMonthly">Monthly Margin Contrib ($) <button type="button" class="help-tip-btn" data-help="marginNonReg" aria-label="Help: Margin and Non-Registered Account">?</button></label>
           <input type="number" id="p1NonRegMonthly" value="0" min="0" step="50">
-          <div class="hint">Plus TFSA overflow above CRA room</div>
+          <div class="hint">+ TFSA overflow</div>
+        </div>
+        <div class="form-group">
+          <label for="p1NonRegAcbPct">Margin Cost Base (%) <button type="button" class="help-tip-btn" data-help="marginAcb" aria-label="Help: Margin Adjusted Cost Base">?</button></label>
+          <input type="number" id="p1NonRegAcbPct" value="100" min="0" max="100" step="5">
+          <div class="hint">100% = no existing gain</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="form-group">
+          <label for="p1PartTimeAnnual">Early-Retire Part-Time ($/yr) <button type="button" class="help-tip-btn" data-help="partTimeIncome" aria-label="Help: Early Retirement Part-Time Income">?</button></label>
+          <input type="number" id="p1PartTimeAnnual" value="0" min="0" step="1000">
+          <div class="hint">Optional consulting / casual income</div>
+        </div>
+        <div class="form-group">
+          <label for="p1PartTimeEndAge">Stop @ P1 Age</label>
+          <input type="number" id="p1PartTimeEndAge" value="0" min="0" max="75">
+          <div class="hint">Age part-time work stops</div>
         </div>
       </div>
 
@@ -637,15 +689,33 @@
         </div>
       </div>
 
-      <div class="two-col">
+      <div class="three-col">
         <div class="form-group">
-          <label for="p2NonReg">Current Margin / Non-Reg Balance ($)</label>
+          <label for="p2NonReg">Current Margin / Non-Reg ($)</label>
           <input type="number" id="p2NonReg" value="0" min="0" step="5000">
         </div>
         <div class="form-group">
-          <label for="p2NonRegMonthly">Monthly Margin / Non-Reg Contrib ($) <button type="button" class="help-tip-btn" data-help="marginNonReg" aria-label="Help: Margin and Non-Registered Account">?</button></label>
+          <label for="p2NonRegMonthly">Monthly Margin Contrib ($) <button type="button" class="help-tip-btn" data-help="marginNonReg" aria-label="Help: Margin and Non-Registered Account">?</button></label>
           <input type="number" id="p2NonRegMonthly" value="0" min="0" step="50">
-          <div class="hint">Plus TFSA &amp; RRSP overflow above CRA room</div>
+          <div class="hint">+ TFSA/RRSP overflow</div>
+        </div>
+        <div class="form-group">
+          <label for="p2NonRegAcbPct">Margin Cost Base (%) <button type="button" class="help-tip-btn" data-help="marginAcb" aria-label="Help: Margin Adjusted Cost Base">?</button></label>
+          <input type="number" id="p2NonRegAcbPct" value="100" min="0" max="100" step="5">
+          <div class="hint">100% = no existing gain</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="form-group">
+          <label for="p2PartTimeAnnual">Early-Retire Part-Time ($/yr) <button type="button" class="help-tip-btn" data-help="partTimeIncome" aria-label="Help: Early Retirement Part-Time Income">?</button></label>
+          <input type="number" id="p2PartTimeAnnual" value="0" min="0" step="1000">
+          <div class="hint">Optional consulting / casual income</div>
+        </div>
+        <div class="form-group">
+          <label for="p2PartTimeEndAge">Stop @ P2 Age</label>
+          <input type="number" id="p2PartTimeEndAge" value="0" min="0" max="75">
+          <div class="hint">Age part-time work stops</div>
         </div>
       </div>
 
@@ -720,7 +790,26 @@
 
     <!-- Dynamic Summary Cards Strip -->
     <div class="stages-strip" id="stagesCardsStrip"></div>
+
+    <!-- One-Time Lump-Sum Cash Flows -->
+    <div class="lumpsum-panel">
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+        <div style="font-size:0.9rem; font-weight:700; color:#1e3a8a;">One-Time Lump-Sum Events (Windfalls / Major Expenses) <button type="button" class="help-tip-btn" data-help="lumpSums" aria-label="Help: One-Time Lump-Sum Cash Flows">?</button></div>
+        <button type="button" class="btn-tool" id="btnAddLumpSum">+ Add Lump-Sum Event</button>
+      </div>
+      <div id="lumpSumsContainer" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
+    </div>
   </div>
+
+  <!-- Scenario A/B Comparison Controls -->
+  <div class="compare-bar">
+    <span style="font-size:0.86rem; font-weight:700; color:var(--primary);">4. Key Results Dashboard &amp; Scenario Comparison</span>
+    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+      <button type="button" class="btn-tool" id="btnPinBaseline">&#128204; Pin Current as Scenario A</button>
+      <button type="button" class="btn-tool" id="btnClearBaseline" style="display:none;">Clear Pin</button>
+    </div>
+  </div>
+  <div id="comparePanel" class="compare-panel" style="display:none;"></div>
 
   <!-- 4. Key Performance Dashboard -->
   <div class="dashboard">
@@ -758,8 +847,9 @@
 
   <!-- 5. Visual Cash Flow Funding Sources Graph -->
   <div class="section-title" style="margin-top:2rem;">
-    <span>5. Annual Funding Sources Breakdown (Where Your Income Comes From)</span>
-    <div style="display:flex; align-items:center; gap:0.5rem;">
+    <span id="chartSectionTitle">5. Annual Funding Sources Breakdown (Where Your Income Comes From)</span>
+    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+      <button type="button" class="btn-tool" id="btnToggleChartView">View Portfolio Balances</button>
       <button type="button" class="btn-tool" id="btnToggleChartMode">Switch to Area Chart</button>
     </div>
   </div>
@@ -880,6 +970,20 @@
         </div>
       </div>
     </div>
+
+    <div id="mcFanChartWrap" style="display:none; margin-top:1.15rem; background:#ffffff; border:1px solid #e9d5ff; border-radius:10px; padding:0.9rem 1rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+        <div style="font-size:0.78rem; font-weight:700; color:#581c87; text-transform:uppercase; letter-spacing:0.04em;">Portfolio Trajectory Percentiles (P10 / P50 / P90 Real Dollars)</div>
+        <div style="display:flex; gap:0.85rem; font-size:0.72rem; font-weight:600; color:#475569;">
+          <span><span style="display:inline-block; width:10px; height:3px; background:#047857; vertical-align:middle; margin-right:3px;"></span>P90</span>
+          <span><span style="display:inline-block; width:10px; height:3px; background:#1e40af; vertical-align:middle; margin-right:3px;"></span>P50 Median</span>
+          <span><span style="display:inline-block; width:10px; height:3px; background:#b91c1c; vertical-align:middle; margin-right:3px;"></span>P10 Adverse</span>
+        </div>
+      </div>
+      <div style="width:100%; overflow-x:auto;">
+        <svg id="mcFanChart" viewBox="0 0 1000 220" style="width:100%; min-width:600px; height:210px; font-family:inherit;"></svg>
+      </div>
+    </div>
   </div>
 
   <!-- 7. Year-by-Year Schedule -->
@@ -923,6 +1027,25 @@
   </div>
 </div>
 
+<div id="cryptoModalBackdrop" class="crypto-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="crypto-modal">
+    <h3 id="cryptoModalTitle">Enter Passphrase</h3>
+    <p id="cryptoModalDesc">Your passphrase encrypts/decrypts locally using AES-GCM (256-bit) and never leaves your browser.</p>
+    <div class="form-group" style="margin-bottom:0.55rem;">
+      <label for="cryptoPassInput">Passphrase</label>
+      <input type="password" id="cryptoPassInput" autocomplete="off" placeholder="Enter passphrase">
+    </div>
+    <div class="form-group" id="cryptoConfirmWrap" style="margin-bottom:0.25rem; display:none;">
+      <label for="cryptoPassConfirm">Confirm Passphrase</label>
+      <input type="password" id="cryptoPassConfirm" autocomplete="off" placeholder="Confirm passphrase">
+    </div>
+    <div id="cryptoModalErr" class="crypto-err"></div>
+    <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+      <button type="button" class="btn-tool" id="btnCryptoCancel">Cancel</button>
+      <button type="button" class="btn-tool btn-primary-action" id="btnCryptoSubmit">Continue</button>
+    </div>
+  </div>
+</div>
 <div id="helpPopover" class="help-popover" role="dialog" aria-hidden="true"></div>
 <div id="toast" class="toast">Profile saved successfully!</div>
 <script>
@@ -973,6 +1096,54 @@
   let currentOptimalCfg = { p1Cpp: 65, p2Cpp: 65, p1Oas: 65, p2Oas: 65 };
   let latestLedgerData = [];
   let activeLedgerFilter = 'all';
+  let lumpSums = [];
+  let pinnedBaseline = null;
+  let lastMcSuccessText = '--%';
+  let lastMcPercentiles = null;
+  let encryptSaveEnabled = false;
+  let chartView = 'income'; // 'income' | 'balances'
+
+  // --- CENTRALIZED 2026 STATUTORY TAX & CRA PARAMETERS (Update here annually) ---
+  const TAX_YEAR_CONSTANTS = {
+    year: 2026,
+    fedBPA: 16452,
+    fedCreditRate: 0.14,
+    fedBrackets: [
+      { cap: 58523, rate: 0.14 },
+      { cap: 117045, rate: 0.205 },
+      { cap: 181440, rate: 0.26 },
+      { cap: 258482, rate: 0.29 },
+      { cap: Infinity, rate: 0.33 }
+    ],
+    fedAgeMax: 8790,
+    fedAgeThreshold: 44325,
+    fedPensionCreditMax: 2000,
+    bcBPA: 13216,
+    bcSpousalMax: 11317,
+    bcCreditRate: 0.056,
+    bcBrackets: [
+      { cap: 50363, rate: 0.056 },
+      { cap: 100728, rate: 0.077 },
+      { cap: 115648, rate: 0.105 },
+      { cap: 140430, rate: 0.1229 },
+      { cap: 190405, rate: 0.147 },
+      { cap: 265545, rate: 0.168 },
+      { cap: Infinity, rate: 0.205 }
+    ],
+    bcAgeMax: 5600,
+    bcAgeThreshold: 40000,
+    bcPensionCreditMax: 1000,
+    oasClawbackThreshold: 95323,
+    oasClawbackRate: 0.15,
+    tfsaAnnualLimit: 7000,
+    rrspAnnualLimit: 33810,
+    dpspAnnualLimit: 17660,
+    cppCombinedSurvivorCap: 17196,
+    cppYmpe: 71300,
+    capGainsInclusion: 0.50,
+    nrDividendYield: 0.02,
+    nrDividendInclusion: 0.50
+  };
 
   // --- Browser Auto-Save & In-Place File Save State ---
   const AUTOSAVE_STORAGE_KEY = 'bc_early_retire_v8_autosave';
@@ -1346,12 +1517,14 @@
         progLabel.innerText = label;
       }
 
-      async function evalRate(net, cfg, n, label) {
+      async function evalRate(net, cfg, n, label, collectFan = false) {
         let wins = 0;
         const wealths = [];
+        const allPaths = collectFan ? [] : null;
         for (let i = 0; i < n; i++) {
-          const sim = runSimulation(net, cfg, true, paths[i].decumRois, paths[i].accumRois);
+          const sim = runSimulation(net, cfg, true, paths[i].decumRois, paths[i].accumRois, collectFan);
           wealths.push(sim.finalBal);
+          if (collectFan && sim.yearlyTotals) allPaths.push(sim.yearlyTotals);
           if (!sim.depleted && sim.finalBal >= 0) wins++;
           simsDone++;
           if (i % 25 === 24) {
@@ -1359,7 +1532,7 @@
             await yieldToUI();
           }
         }
-        return { rate: wins / n, wins, wealths };
+        return { rate: wins / n, wins, wealths, allPaths };
       }
 
       function applyStageTargets(net) {
@@ -1453,7 +1626,7 @@
         let verify = null;
         for (let attempt = 0; attempt < 6; attempt++) {
           applyStageTargets(resilientNet);
-          verify = await evalRate(resilientNet, candCfg, s.trials, `Verifying ${cfgLabel}`);
+          verify = await evalRate(resilientNet, candCfg, s.trials, `Verifying ${cfgLabel}`, true);
           if (verify.rate >= targetRatio || resilientNet <= 0) break;
           resilientNet = Math.max(0, Math.floor((resilientNet * 0.98) / 250) * 250);
         }
@@ -1489,6 +1662,11 @@
       // 7. Push the verified results into the Section 6 Probability of Success Meter
       const verifiedRate = (verify.rate * 100).toFixed(1);
       updateSuccessMeter(verifiedRate, s.trials, verify.wins, bestOutcome.sortedWealths);
+      if (verify.allPaths && verify.allPaths.length > 0) {
+        const retAgeNow = parseInt((document.getElementById('retireAge') || {}).value, 10) || 52;
+        lastMcPercentiles = computeYearlyPercentiles(verify.allPaths);
+        renderMcFanChart(lastMcPercentiles, retAgeNow);
+      }
 
       const note = document.getElementById('mcMeterNote');
       if (note) {
@@ -1688,15 +1866,10 @@
     if (taxableIncome <= 0) return 0;
 
     // 2026 Statutory Federal Parameters (14.0% Lowest Bracket & Non-Refundable Credit Rate)
-    const fedBPA = 16452;
-    const fedCreditRate = 0.14;
-    const fedBrackets = [
-      { cap: 58523, rate: 0.14 },
-      { cap: 117045, rate: 0.205 },
-      { cap: 181440, rate: 0.26 },
-      { cap: 258482, rate: 0.29 },
-      { cap: Infinity, rate: 0.33 }
-    ];
+    const C = TAX_YEAR_CONSTANTS;
+    const fedBPA = C.fedBPA;
+    const fedCreditRate = C.fedCreditRate;
+    const fedBrackets = C.fedBrackets;
 
     let fedGross = 0, prevFed = 0;
     for (let b of fedBrackets) {
@@ -1713,27 +1886,19 @@
       fedCredits += Math.max(0, fedBPA - Math.max(0, spouseTaxableIncome)) * fedCreditRate;
     }
     if (isOver65) {
-      let ageBase = Math.max(0, 8790 - (Math.max(0, taxableIncome - 44325) * 0.15));
+      let ageBase = Math.max(0, C.fedAgeMax - (Math.max(0, taxableIncome - C.fedAgeThreshold) * 0.15));
       fedCredits += ageBase * fedCreditRate;
     }
     if (eligPensionIncome > 0) {
-      fedCredits += Math.min(2000, eligPensionIncome) * fedCreditRate;
+      fedCredits += Math.min(C.fedPensionCreditMax, eligPensionIncome) * fedCreditRate;
     }
     let fedTax = Math.max(0, fedGross - fedCredits);
 
     // BC Provincial Tax Parameters (Updated to BC 5.60% First Bracket & Non-Refundable Credit Rate)
-    const bcBPA = 13216;
-    const bcSpousalMax = 11317;
-    const bcCreditRate = 0.056;
-    const bcBrackets = [
-      { cap: 50363, rate: 0.056 },
-      { cap: 100728, rate: 0.077 },
-      { cap: 115648, rate: 0.105 },
-      { cap: 140430, rate: 0.1229 },
-      { cap: 190405, rate: 0.147 },
-      { cap: 265545, rate: 0.168 },
-      { cap: Infinity, rate: 0.205 }
-    ];
+    const bcBPA = C.bcBPA;
+    const bcSpousalMax = C.bcSpousalMax;
+    const bcCreditRate = C.bcCreditRate;
+    const bcBrackets = C.bcBrackets;
 
     let bcGross = 0, prevBc = 0;
     for (let b of bcBrackets) {
@@ -1750,17 +1915,17 @@
       bcCredits += Math.max(0, bcSpousalMax - Math.max(0, spouseTaxableIncome)) * bcCreditRate;
     }
     if (isOver65) {
-      let bcAgeBase = Math.max(0, 5600 - (Math.max(0, taxableIncome - 40000) * 0.075));
+      let bcAgeBase = Math.max(0, C.bcAgeMax - (Math.max(0, taxableIncome - C.bcAgeThreshold) * 0.075));
       bcCredits += bcAgeBase * bcCreditRate;
     }
     if (eligPensionIncome > 0) {
-      bcCredits += Math.min(1000, eligPensionIncome) * bcCreditRate;
+      bcCredits += Math.min(C.bcPensionCreditMax, eligPensionIncome) * bcCreditRate;
     }
     let bcTax = Math.max(0, bcGross - bcCredits);
 
     let clawback = 0;
-    if (oasReceived > 0 && taxableIncome > 95323) {
-      clawback = Math.min(oasReceived, (taxableIncome - 95323) * 0.15);
+    if (oasReceived > 0 && taxableIncome > C.oasClawbackThreshold) {
+      clawback = Math.min(oasReceived, (taxableIncome - C.oasClawbackThreshold) * C.oasClawbackRate);
     }
 
     return fedTax + bcTax + clawback;
@@ -1877,8 +2042,8 @@
     return { d1: d1, d2: d2 };
   }
 
-  const CRA_RRSP_ANNUAL_LIMIT = 33810; // 2026 CRA RRSP dollar limit
-  const CRA_DPSP_ANNUAL_LIMIT = 17660; // 2026 CRA DPSP limit (50% of $35,320 MP limit)
+  const CRA_RRSP_ANNUAL_LIMIT = TAX_YEAR_CONSTANTS.rrspAnnualLimit; // 2026 CRA RRSP dollar limit
+  const CRA_DPSP_ANNUAL_LIMIT = TAX_YEAR_CONSTANTS.dpspAnnualLimit; // 2026 CRA DPSP limit (50% of $35,320 MP limit)
 
   function parseFinNonNeg(id, fallback) {
     const el = document.getElementById(id);
@@ -1912,7 +2077,7 @@
     };
   }
 
-  function runSimulation(targetS1Net, forcedCppCfg = null, isSimOnly = false, customDecumRois = null, customAccumRois = null) {
+  function runSimulation(targetS1Net, forcedCppCfg = null, isSimOnly = false, customDecumRois = null, customAccumRois = null, recordYearlyTotals = false) {
     const p1CurrentAge = parseInt(document.getElementById('p1CurrentAge').value) || 45;
     const p2CurrentAge = parseInt(document.getElementById('p2CurrentAge').value) || 45;
 
@@ -1963,7 +2128,7 @@
         deathAge = parseInt(mSurv[2], 10);
       }
     }
-    const TFSA_ANNUAL_LIMIT = 7000;
+    const TFSA_ANNUAL_LIMIT = TAX_YEAR_CONSTANTS.tfsaAnnualLimit;
 
     const p1LifetimeAnnual = (parseFloat(document.getElementById('p1PensionMonthly').value) || 0) * 12;
     const p1BridgeAnnual = (parseFloat(document.getElementById('p1BridgeMonthly').value) || 0) * 12;
@@ -1983,6 +2148,10 @@
     const p1TfsaMonthly = parseFloat(document.getElementById('p1TfsaMonthly').value) || 0;
     let p1NonReg = parseFinNonNeg('p1NonReg', 0);
     const p1NonRegMonthly = parseFinNonNeg('p1NonRegMonthly', 0);
+    const p1NonRegAcbPct = Math.min(100, parseFinNonNeg('p1NonRegAcbPct', 100));
+    let p1NrAcb = p1NonReg * (p1NonRegAcbPct / 100);
+    const p1PartTimeAnnual = parseFinNonNeg('p1PartTimeAnnual', 0);
+    const p1PartTimeEndAge = parseFinNonNeg('p1PartTimeEndAge', 0);
     const p1Cpp65 = parseFloat(document.getElementById('p1Cpp65').value) || 0;
     const p1Oas65 = (parseFloat(document.getElementById('p1Oas65').value) || 0) * 12;
 
@@ -1997,8 +2166,24 @@
     const p2TfsaMonthly = parseFloat(document.getElementById('p2TfsaMonthly').value) || 0;
     let p2NonReg = parseFinNonNeg('p2NonReg', 0);
     const p2NonRegMonthly = parseFinNonNeg('p2NonRegMonthly', 0);
+    const p2NonRegAcbPct = Math.min(100, parseFinNonNeg('p2NonRegAcbPct', 100));
+    let p2NrAcb = p2NonReg * (p2NonRegAcbPct / 100);
+    const p2PartTimeAnnual = parseFinNonNeg('p2PartTimeAnnual', 0);
+    const p2PartTimeEndAge = parseFinNonNeg('p2PartTimeEndAge', 0);
     const p2Cpp65 = parseFloat(document.getElementById('p2Cpp65').value) || 0;
     const p2Oas65 = (parseFloat(document.getElementById('p2Oas65').value) || 0) * 12;
+
+    const getLumpSumForAge = (age) => {
+      if (!Array.isArray(lumpSums) || lumpSums.length === 0) return 0;
+      let sum = 0;
+      for (let i = 0; i < lumpSums.length; i++) {
+        const ev = lumpSums[i];
+        if (ev && Number(ev.age) === age && Number.isFinite(Number(ev.amount))) {
+          sum += Number(ev.amount);
+        }
+      }
+      return sum;
+    };
 
     const yearsToRetire = Math.max(0, retireAge - p1CurrentAge);
 
@@ -2083,6 +2268,33 @@
 
       const p1NrContribAnnual = (p1NonRegMonthly * 12) + p1TfsaOverflowAnnual;
       const p2NrContribAnnual = (p2NonRegMonthly * 12) + p2TfsaOverflowAnnual + p2RrspOverflowAnnual;
+      const p1NrPreGrowth = p1NonReg;
+      const p2NrPreGrowth = p2NonReg;
+
+      // Optional pre-retirement lump-sum cash flow
+      const accLumpSum = getLumpSumForAge(p1AgeAcc);
+      let accLumpToTfsa = 0, accLumpToNr = 0;
+      if (accLumpSum > 0) {
+        const half = accLumpSum * 0.5;
+        const t1 = Math.min(half, p1TfsaRoom); p1TfsaRoom -= t1; p1Tfsa += t1; accLumpToTfsa += t1;
+        const t2 = Math.min(half, p2TfsaRoom); p2TfsaRoom -= t2; p2Tfsa += t2; accLumpToTfsa += t2;
+        const nr1 = half - t1; const nr2 = half - t2;
+        p1NonReg += nr1; p1NrAcb += nr1;
+        p2NonReg += nr2; p2NrAcb += nr2;
+        accLumpToNr += (nr1 + nr2);
+      } else if (accLumpSum < 0) {
+        let out = Math.abs(accLumpSum);
+        const takeNr1 = Math.min(p1NonReg, out * (p1NonReg + p2NonReg > 0 ? p1NonReg / (p1NonReg + p2NonReg) : 0.5));
+        const takeNr2 = Math.min(p2NonReg, out - takeNr1);
+        if (p1NonReg > 0 && takeNr1 > 0) p1NrAcb = Math.max(0, p1NrAcb * (1 - takeNr1 / p1NonReg));
+        if (p2NonReg > 0 && takeNr2 > 0) p2NrAcb = Math.max(0, p2NrAcb * (1 - takeNr2 / p2NonReg));
+        p1NonReg -= takeNr1; p2NonReg -= takeNr2; out -= (takeNr1 + takeNr2);
+        if (out > 0) {
+          const takeT1 = Math.min(p1Tfsa, out * (p1Tfsa + p2Tfsa > 0 ? p1Tfsa / (p1Tfsa + p2Tfsa) : 0.5));
+          const takeT2 = Math.min(p2Tfsa, out - takeT1);
+          p1Tfsa -= takeT1; p2Tfsa -= takeT2;
+        }
+      }
 
       let p1RrspG = (p1Rrsp + (p1RrspActualAnnual * 0.5)) * effectiveAccumRoi;
       let p1SpousalG = (p1Spousal + (spousalActualAnnual * 0.5)) * effectiveAccumRoi;
@@ -2098,30 +2310,38 @@
       p1Spousal = Math.max(0, p1Spousal + spousalActualAnnual + p1SpousalG);
       p1Tfsa = Math.max(0, p1Tfsa + p1TfsaActualAnnual + p1TfsaG);
       p1NonReg = Math.max(0, p1NonReg + p1NrContribAnnual + p1NrG);
+      p1NrAcb += p1NrContribAnnual;
 
       p2Dpsp = Math.max(0, p2Dpsp + p2DpspActualAnnual + p2DpspG);
       p2Rrsp = Math.max(0, p2Rrsp + p2RrspActualAnnual + p2RrspG);
       p2Tfsa = Math.max(0, p2Tfsa + p2TfsaActualAnnual + p2TfsaG);
       p2NonReg = Math.max(0, p2NonReg + p2NrContribAnnual + p2NrG);
+      p2NrAcb += p2NrContribAnnual;
 
-      // Pre-retirement Canadian Non-Registered taxable investment drag (40% inclusion on positive gains)
+      // Pre-retirement Canadian Non-Registered ongoing dividend/distribution drag (unrealized capital gains defer until sale!)
       let accNrTax = 0;
       if (effectiveAccumRoi > 0) {
         if (p1NrG > 1.0 && p1NonReg > 0) {
-          const nrInc1 = p1NrG * 0.40;
+          const div1 = Math.min(p1NrG, (p1NrPreGrowth + p1NrContribAnnual * 0.5) * TAX_YEAR_CONSTANTS.nrDividendYield);
+          const nrInc1 = div1 * TAX_YEAR_CONSTANTS.nrDividendInclusion;
           const refInc1 = 90000;
           const t1 = Math.min(p1NonReg, Math.max(0, calculateIndividualBcTax(refInc1 + nrInc1) - calculateIndividualBcTax(refInc1)));
           p1NonReg -= t1;
+          p1NrAcb += Math.max(0, div1 - t1); // Reinvested after-tax distribution increases ACB
           accNrTax += t1;
         }
         if (p2NrG > 1.0 && p2NonReg > 0) {
-          const nrInc2 = p2NrG * 0.40;
+          const div2 = Math.min(p2NrG, (p2NrPreGrowth + p2NrContribAnnual * 0.5) * TAX_YEAR_CONSTANTS.nrDividendYield);
+          const nrInc2 = div2 * TAX_YEAR_CONSTANTS.nrDividendInclusion;
           const refInc2 = (p2AnnualIncome > 0) ? Math.max(0, p2AnnualIncome - p2RrspActualAnnual - spousalActualAnnual) : 90000;
           const t2 = Math.min(p2NonReg, Math.max(0, calculateIndividualBcTax(refInc2 + nrInc2) - calculateIndividualBcTax(refInc2)));
           p2NonReg -= t2;
+          p2NrAcb += Math.max(0, div2 - t2); // Reinvested after-tax distribution increases ACB
           accNrTax += t2;
         }
       }
+      p1NrAcb = Math.min(p1NonReg, Math.max(0, p1NrAcb));
+      p2NrAcb = Math.min(p2NonReg, Math.max(0, p2NrAcb));
 
       if (!isSimOnly) {
         const remRrspAcc = (p1AgeAcc <= 71 ? p1RrspRoom : 0) + (p2AgeAcc <= 71 ? p2RrspRoom : 0);
@@ -2148,12 +2368,20 @@
           wedgeRebalNet: 0,
           nonRegBal: p1NonReg + p2NonReg,
           meltdownToTfsa: 0,
-          surplusToTfsa: 0,
+          surplusToTfsa: accLumpToTfsa,
           surplusToRrsp: 0,
-          surplusToNonReg: p1TfsaOverflowAnnual + p2TfsaOverflowAnnual + p2RrspOverflowAnnual,
+          surplusToNonReg: p1TfsaOverflowAnnual + p2TfsaOverflowAnnual + p2RrspOverflowAnnual + accLumpToNr,
           pre65HealthAdd: 0,
           guardrailCut: 0,
           isSurvivor: false,
+          partTimeInc: 0,
+          lumpSumNet: accLumpSum,
+          balRrsp: p1Rrsp + p2Rrsp + p2Dpsp,
+          balSpousal: p1Spousal,
+          balTfsa: p1Tfsa + p2Tfsa,
+          balNonReg: p1NonReg + p2NonReg,
+          balWedge: 0,
+          balLocDebt: 0,
           remTfsaRoom: p1TfsaRoom + p2TfsaRoom,
           remTfsaRoom1: p1TfsaRoom,
           remTfsaRoom2: p2TfsaRoom,
@@ -2198,8 +2426,18 @@
     let p1RetireAge = retireAge;
     let p2RetireAge = p2CurrentAge + yearsToRetire;
 
-    let p1AnnualCpp = computeAdjustedCpp(p1Cpp65, p1RetireAge, p1CppAge) * 12;
-    let p2AnnualCpp = computeAdjustedCpp(p2Cpp65, p2RetireAge, p2CppAge) * 12;
+    // Optional early-retirement part-time income lightly offsets CPP zero-earning years
+    const calcCppEquivRetireAge = (retA, cppStartA, ptAnnual, ptEndA) => {
+      if (ptAnnual <= 0 || ptEndA <= retA) return retA;
+      const capAge = Math.min(65, cppStartA);
+      const ptYrs = Math.max(0, Math.min(capAge, ptEndA) - retA);
+      return retA + (ptYrs * Math.min(1.0, ptAnnual / TAX_YEAR_CONSTANTS.cppYmpe));
+    };
+    const p1CppEquivAge = calcCppEquivRetireAge(p1RetireAge, p1CppAge, p1PartTimeAnnual, p1PartTimeEndAge);
+    const p2CppEquivAge = calcCppEquivRetireAge(p2RetireAge, p2CppAge, p2PartTimeAnnual, p2PartTimeEndAge);
+
+    let p1AnnualCpp = computeAdjustedCpp(p1Cpp65, p1CppEquivAge, p1CppAge) * 12;
+    let p2AnnualCpp = computeAdjustedCpp(p2Cpp65, p2CppEquivAge, p2CppAge) * 12;
 
     // Carve out & manage Cash Wedge inside registered accounts (tax-free transfers within P1/P2 personal RRSP & TFSA)
     let p1R = p1RrspRetire;
@@ -2215,7 +2453,7 @@
     let cashWedgeRrsp1 = 0;
     let cashWedgeRrsp2 = 0;
 
-    const CRA_CPP_COMBINED_CAP = 17196; // 2026 annual max combined CPP survivor + own retirement benefit
+    const CRA_CPP_COMBINED_CAP = TAX_YEAR_CONSTANTS.cppCombinedSurvivorCap;
 
     const computeYearGuaranteedAndShortfall = (yrIndex, cutPct = 0) => {
       const a1 = retireAge + (yrIndex - 1);
@@ -2232,7 +2470,10 @@
       const baseStageNet = rawStageNet * survSpendFactor;
       const under65Weight = ((p1Alive && a1 < 65) ? 0.5 : 0) + ((p2Alive && a2 < 65) ? 0.5 : 0);
       const pre65HealthAdd = pre65HealthCost * under65Weight;
-      const tNet = (baseStageNet * (1 - cutPct)) + pre65HealthAdd;
+      const lumpSumNet = getLumpSumForAge(a1);
+      const lumpOutflow = lumpSumNet < 0 ? Math.abs(lumpSumNet) : 0;
+      const lumpInflow = lumpSumNet > 0 ? lumpSumNet : 0;
+      const tNet = (baseStageNet * (1 - cutPct)) + pre65HealthAdd + lumpOutflow;
 
       let p1DbGross = 0;
       if (a1 >= p1PensionStartAge) {
@@ -2251,6 +2492,9 @@
       const db1 = p1Alive ? p1DbGross : 0;
       const db2 = (!p1Alive && p2Alive) ? p1DbGross : 0;
 
+      const pt1 = (p1Alive && p1PartTimeAnnual > 0 && a1 < p1PartTimeEndAge) ? p1PartTimeAnnual : 0;
+      const pt2 = (p2Alive && p2PartTimeAnnual > 0 && a2 < p2PartTimeEndAge) ? p2PartTimeAnnual : 0;
+
       const rawCpp1 = (a1 >= p1CppAge) ? p1AnnualCpp : 0;
       const rawCpp2 = (a2 >= p2CppAge) ? p2AnnualCpp : 0;
       let cpp1 = 0, cpp2 = 0;
@@ -2268,19 +2512,25 @@
       const oas1 = (p1Alive && a1 >= p1OasAge) ? (p1Oas65 * getOasFactor(p1OasAge, a1)) : 0;
       const oas2 = (p2Alive && a2 >= p2OasAge) ? (p2Oas65 * getOasFactor(p2OasAge, a2)) : 0;
 
-      const bInc1 = db1 + cpp1 + oas1;
-      const bInc2 = db2 + cpp2 + oas2;
+      const bInc1 = db1 + cpp1 + oas1 + pt1;
+      const bInc2 = db2 + cpp2 + oas2 + pt2;
       const bTaxObj = calculateCoupleTax(bInc1, bInc2, a1, a2, db1, db2, 0, 0, oas1, oas2, p1Alive, p2Alive);
       const netGuar = (bInc1 + bInc2) - bTaxObj.totalTax;
+      const netShortfallBeforeWindfall = Math.max(0, tNet - netGuar);
+      const windfallUsedForSpend = Math.min(netShortfallBeforeWindfall, lumpInflow);
+      const windfallSurplus = Math.max(0, lumpInflow - windfallUsedForSpend);
       return {
         age1: a1, age2: a2, p1Alive: p1Alive, p2Alive: p2Alive, isSurvivorYear: isSurvivorYear,
         stageInfo: sInfo, targetNet: tNet,
         pre65HealthAdd: pre65HealthAdd, guardrailCut: cutPct,
         p1Db: db1, p2Db: db2, p1Cpp: cpp1, p2Cpp: cpp2, p1Oas: oas1, p2Oas: oas2,
-        guaranteedPensions: db1 + db2, guaranteedGov: cpp1 + cpp2 + oas1 + oas2,
-        totalGuaranteedGross: db1 + db2 + cpp1 + cpp2 + oas1 + oas2,
+        pt1: pt1, pt2: pt2, partTimeInc: pt1 + pt2,
+        lumpSumNet: lumpSumNet, lumpOutflow: lumpOutflow, lumpInflow: lumpInflow,
+        windfallUsedForSpend: windfallUsedForSpend, windfallSurplus: windfallSurplus,
+        guaranteedPensions: db1 + db2, guaranteedGov: cpp1 + cpp2 + oas1 + oas2 + pt1 + pt2,
+        totalGuaranteedGross: db1 + db2 + cpp1 + cpp2 + oas1 + oas2 + pt1 + pt2,
         baseInc1: bInc1, baseInc2: bInc2, baseTaxObj: bTaxObj, netGuaranteed: netGuar,
-        netShortfall: Math.max(0, tNet - netGuar)
+        netShortfall: Math.max(0, netShortfallBeforeWindfall - windfallUsedForSpend)
       };
     };
 
@@ -2387,6 +2637,7 @@
     let guardrailTriggerYears = 0;
     let p1AlivePrev = true;
     let p2AlivePrev = true;
+    const yearlyTotals = recordYearlyTotals ? [] : null;
 
     // Shared helper: invest after-tax cash surplus into TFSA up to available CRA room,
     // optionally sheltering <=71 guaranteed income surplus into unused RRSP deduction room before Non-Reg overflow.
@@ -2425,10 +2676,12 @@
         p1TfsaRoom -= toTfsa;
         p1T += toTfsa;
         p1NR += toNonReg;
+        p1NrAcb += toNonReg;
       } else {
         p2TfsaRoom -= toTfsa;
         p2T += toTfsa;
         p2NR += toNonReg;
+        p2NrAcb += toNonReg;
       }
       return { toTfsa, toRrsp, toNonReg };
     };
@@ -2485,6 +2738,7 @@
         p2R += p1R + p1S; p1R = 0; p1S = 0;
         p2T += p1T; p1T = 0;
         p2NR += p1NR; p1NR = 0;
+        p2NrAcb += p1NrAcb; p1NrAcb = 0;
         cashWedgeRrsp2 += cashWedgeRrsp1; cashWedgeRrsp1 = 0;
         cashWedgeTfsa2 += cashWedgeTfsa1; cashWedgeTfsa1 = 0;
         p1TfsaRoom = 0; p1RrspRoom = 0; prevTfsaWithdraw1 = 0;
@@ -2493,12 +2747,17 @@
         p1R += p2R + p1S; p2R = 0; p1S = 0;
         p1T += p2T; p2T = 0;
         p1NR += p2NR; p2NR = 0;
+        p1NrAcb += p2NrAcb; p2NrAcb = 0;
         cashWedgeRrsp1 += cashWedgeRrsp2; cashWedgeRrsp2 = 0;
         cashWedgeTfsa1 += cashWedgeTfsa2; cashWedgeTfsa2 = 0;
         p2TfsaRoom = 0; p2RrspRoom = 0; prevTfsaWithdraw2 = 0;
       }
       p1AlivePrev = p1AliveNow;
       p2AlivePrev = p2AliveNow;
+
+      // Early-retirement part-time income generates new CRA RRSP room (<=71)
+      if (p1AliveNow && age1 <= 71 && yrPlan.pt1 > 0) p1RrspRoom += Math.min(yrPlan.pt1 * 0.18, CRA_RRSP_ANNUAL_LIMIT);
+      if (p2AliveNow && age2 <= 71 && yrPlan.pt2 > 0) p2RrspRoom += Math.min(yrPlan.pt2 * 0.18, CRA_RRSP_ANNUAL_LIMIT);
 
       // CRA Jan 1 TFSA Room grant ($7,000/yr real) + restoration strictly for surviving partner(s)
       p1TfsaRoom = p1AliveNow ? (p1TfsaRoom + TFSA_ANNUAL_LIMIT + prevTfsaWithdraw1) : 0;
@@ -2525,10 +2784,32 @@
       const baseInc1 = yrPlan.baseInc1, baseInc2 = yrPlan.baseInc2;
       const baseTaxObj = yrPlan.baseTaxObj, netGuaranteed = yrPlan.netGuaranteed;
 
+      let nrTaxableCg1 = 0, nrTaxableCg2 = 0;
       const calcYearTax = (d1Unattrib, d2, extraNr1 = 0, extraNr2 = 0, attribP2 = 0) => calculateCoupleTax(
-        baseInc1 + d1Unattrib + extraNr1, baseInc2 + d2 + attribP2 + extraNr2,
+        baseInc1 + d1Unattrib + nrTaxableCg1 + extraNr1, baseInc2 + d2 + attribP2 + nrTaxableCg2 + extraNr2,
         age1, age2, p1Db, p2Db, d1Unattrib, d2, p1Oas, p2Oas, p1AliveNow, p2AliveNow
       );
+
+      const consumeNrAcbAndCg = (take1, take2) => {
+        const rem1Before = Math.max(0, p1NR - nrDraw1 - locRepayNr1);
+        const rem2Before = Math.max(0, p2NR - nrDraw2 - locRepayNr2);
+        let cg1 = 0, cg2 = 0;
+        if (take1 > 0 && rem1Before > 0) {
+          const acbRatio1 = Math.min(1, p1NrAcb / rem1Before);
+          const acbUsed1 = take1 * acbRatio1;
+          cg1 = Math.max(0, take1 - acbUsed1) * TAX_YEAR_CONSTANTS.capGainsInclusion;
+          p1NrAcb = Math.max(0, p1NrAcb - acbUsed1);
+          nrTaxableCg1 += cg1;
+        }
+        if (take2 > 0 && rem2Before > 0) {
+          const acbRatio2 = Math.min(1, p2NrAcb / rem2Before);
+          const acbUsed2 = take2 * acbRatio2;
+          cg2 = Math.max(0, take2 - acbUsed2) * TAX_YEAR_CONSTANTS.capGainsInclusion;
+          p2NrAcb = Math.max(0, p2NrAcb - acbUsed2);
+          nrTaxableCg2 += cg2;
+        }
+        return { cg1, cg2 };
+      };
 
       const healthTag = pre65HealthAdd > 10 ? ` +Health` : '';
       const survTag = isSurvivorYear ? ` [Survivor]` : '';
@@ -2574,6 +2855,12 @@
           Math.max(0, p2NR - nrDraw2 - locRepayNr2),
           rem
         );
+        if (nr1 > 0 || nr2 > 0) {
+          consumeNrAcbAndCg(nr1, nr2);
+          const curUn1 = rrspDraw1 + wedgeDrawRrsp1 + (spousalDraw1 - spousalAttribToP2);
+          const curUn2 = rrspDraw2 + wedgeDrawRrsp2;
+          taxPaidThisYear = calcYearTax(curUn1, curUn2, 0, 0, spousalAttribToP2).totalTax;
+        }
         locRepayNr1 += nr1; locRepayNr2 += nr2;
         rem -= (nr1 + nr2); repaid += (nr1 + nr2);
         if (rem > 0) {
@@ -2610,22 +2897,67 @@
         return borrow;
       };
 
-      const drawFromNonReg = (needed) => {
-        if (needed <= 0) return 0;
+      const drawFromNonReg = (neededNet) => {
+        if (neededNet <= 0) return 0;
         const rem1 = Math.max(0, p1NR - nrDraw1 - locRepayNr1);
         const rem2 = Math.max(0, p2NR - nrDraw2 - locRepayNr2);
         const totAvail = rem1 + rem2;
         const unencumbered = (useLocStandby && locDebt > 0) ? Math.max(0, remEligNow() - locDebt) : totAvail;
         const capAvail = Math.min(totAvail, unencumbered);
         if (capAvail <= 0) return 0;
-        const take = Math.min(capAvail, needed);
-        const take2 = take * (rem2 / totAvail);
-        const take1 = Math.min(rem1, take - take2);
-        const finalTake2 = Math.min(rem2, take - take1);
+
+        const acbRatio1 = rem1 > 0 ? Math.min(1, p1NrAcb / rem1) : 1;
+        const acbRatio2 = rem2 > 0 ? Math.min(1, p2NrAcb / rem2) : 1;
+        const hasUnrealizedGain = (rem1 > 0 && acbRatio1 < 0.999) || (rem2 > 0 && acbRatio2 < 0.999);
+
+        const splitGross = (gross) => {
+          const take = Math.min(capAvail, Math.max(0, gross));
+          const take2 = take * (rem2 / totAvail);
+          const take1 = Math.min(rem1, take - take2);
+          const finalTake2 = Math.min(rem2, take - take1);
+          return [take1, finalTake2];
+        };
+
+        let take1 = 0, finalTake2 = 0;
+        const curUn1 = rrspDraw1 + wedgeDrawRrsp1 + (spousalDraw1 - spousalAttribToP2);
+        const curUn2 = rrspDraw2 + wedgeDrawRrsp2;
+        const preNrTax = calcYearTax(curUn1, curUn2, 0, 0, spousalAttribToP2).totalTax;
+
+        if (!hasUnrealizedGain) {
+          [take1, finalTake2] = splitGross(neededNet);
+        } else {
+          // Solve gross Margin withdrawal needed to deliver neededNet AFTER incremental BC+Fed capital gains tax
+          let lo = Math.min(capAvail, neededNet);
+          let hi = Math.min(capAvail, neededNet * 1.45 + 1000);
+          [take1, finalTake2] = splitGross(hi);
+          const maxCg1 = take1 * (1 - acbRatio1) * TAX_YEAR_CONSTANTS.capGainsInclusion;
+          const maxCg2 = finalTake2 * (1 - acbRatio2) * TAX_YEAR_CONSTANTS.capGainsInclusion;
+          const maxPostTax = calcYearTax(curUn1, curUn2, maxCg1, maxCg2, spousalAttribToP2).totalTax;
+          const maxNet = (take1 + finalTake2) - Math.max(0, maxPostTax - preNrTax);
+          if (maxNet > neededNet) {
+            for (let it = 0; it < 12; it++) {
+              const mid = (lo + hi) * 0.5;
+              const [m1, m2] = splitGross(mid);
+              const cg1 = m1 * (1 - acbRatio1) * TAX_YEAR_CONSTANTS.capGainsInclusion;
+              const cg2 = m2 * (1 - acbRatio2) * TAX_YEAR_CONSTANTS.capGainsInclusion;
+              const tMid = calcYearTax(curUn1, curUn2, cg1, cg2, spousalAttribToP2).totalTax;
+              const netMid = (m1 + m2) - Math.max(0, tMid - preNrTax);
+              take1 = m1; finalTake2 = m2;
+              if (Math.abs(netMid - neededNet) < 0.5) break;
+              if (netMid < neededNet) lo = mid;
+              else hi = mid;
+            }
+          }
+        }
+
+        consumeNrAcbAndCg(take1, finalTake2);
         nrDraw1 += take1;
         nrDraw2 += finalTake2;
+        const postNrTax = calcYearTax(curUn1, curUn2, 0, 0, spousalAttribToP2).totalTax;
+        const cgTaxAdded = Math.max(0, postNrTax - preNrTax);
+        taxPaidThisYear = postNrTax;
         enforceLocLtv();
-        return take1 + finalTake2;
+        return Math.max(0, (take1 + finalTake2) - cgTaxAdded);
       };
 
       const drawFromEquityTfsa = (needed) => {
@@ -2905,9 +3237,9 @@
         }
       }
 
-      // Reinvest surplus guaranteed income (net guaranteed pensions/CPP/OAS > lifestyle spending target),
+      // Reinvest surplus guaranteed income (net guaranteed pensions/CPP/OAS + excess lump-sum windfall > lifestyle spending target),
       // repaying any Standby LOC debt first, then filling CRA TFSA room, unused RRSP room (<=71), and Non-Reg overflow.
-      let surplusGuaranteedIncome = Math.max(0, netGuaranteed - targetNet);
+      let surplusGuaranteedIncome = Math.max(0, netGuaranteed - targetNet) + (yrPlan.windfallSurplus || 0);
       if (useLocStandby && locDebt > 0 && surplusGuaranteedIncome > 0) {
         const locPayGuar = Math.min(locDebt, surplusGuaranteedIncome);
         locDebt -= locPayGuar;
@@ -3037,12 +3369,12 @@
       let totalGrossRrspDrawn = rrspDraw1 + rrspDraw2 + wedgeDrawRrsp1 + wedgeDrawRrsp2 + spousalDraw1;
       // Net cash actually available for spending = all draws net of incremental tax (plus Standby LOC draws),
       // minus any forced RRIF-minimum surplus or proactive RRSP->TFSA transfer reinvested (not spent).
-      let actualShortfallFunded = wedgeDrawTfsa + locDrawThisYr + (totalGrossRrspDrawn - (taxPaidThisYear - baseTaxObj.totalTax)) + (nrDraw1 + nrDraw2) + (tfsaDraw1 + tfsaDraw2) - rrifReinvestedNet - meltdownToTfsaNet;
+      let actualShortfallFunded = wedgeDrawTfsa + locDrawThisYr + (totalGrossRrspDrawn + nrDraw1 + nrDraw2 - (taxPaidThisYear - baseTaxObj.totalTax)) + (tfsaDraw1 + tfsaDraw2) - rrifReinvestedNet - meltdownToTfsaNet;
       let actualNetReceived = targetNet;
 
       // Compare against the ORIGINAL shortfall (before the TFSA Cash Wedge reduced it) so shortfalls are never masked
       if (actualShortfallFunded < (originalNetShortfall - 1.0)) {
-        actualNetReceived = netGuaranteed + Math.max(0, actualShortfallFunded);
+        actualNetReceived = netGuaranteed + (yrPlan.windfallUsedForSpend || 0) + Math.max(0, actualShortfallFunded);
         depleted = true;
         if (!depletedAge) depletedAge = age1;
       }
@@ -3059,13 +3391,17 @@
       p2R = Math.max(0, p2R) * (1 + activeDrawRoi);
       p1T = Math.max(0, p1T - tfsaDraw1 - locRepayTfsa1) * (1 + activeDrawRoi);
       p2T = Math.max(0, p2T - tfsaDraw2 - locRepayTfsa2) * (1 + activeDrawRoi);
-      p1NR = Math.max(0, p1NR - nrDraw1 - locRepayNr1) * (1 + activeDrawRoi);
-      p2NR = Math.max(0, p2NR - nrDraw2 - locRepayNr2) * (1 + activeDrawRoi);
+      const p1NrPreGrowthYr = Math.max(0, p1NR - nrDraw1 - locRepayNr1);
+      const p2NrPreGrowthYr = Math.max(0, p2NR - nrDraw2 - locRepayNr2);
+      p1NR = p1NrPreGrowthYr * (1 + activeDrawRoi);
+      p2NR = p2NrPreGrowthYr * (1 + activeDrawRoi);
 
-      // Apply annual Canadian Non-Registered taxable investment income tax (dividends / realized gains)
+      // Apply annual Canadian Non-Registered dividend/distribution drag (unrealized gains stay deferred until sold!)
       if ((p1NR + p2NR) > 1.0 && activeDrawRoi > 0) {
-        const nrInc1 = p1NR * activeDrawRoi * 0.40;
-        const nrInc2 = p2NR * activeDrawRoi * 0.40;
+        const div1 = Math.min(p1NrPreGrowthYr * activeDrawRoi, p1NrPreGrowthYr * TAX_YEAR_CONSTANTS.nrDividendYield);
+        const div2 = Math.min(p2NrPreGrowthYr * activeDrawRoi, p2NrPreGrowthYr * TAX_YEAR_CONSTANTS.nrDividendYield);
+        const nrInc1 = div1 * TAX_YEAR_CONSTANTS.nrDividendInclusion;
+        const nrInc2 = div2 * TAX_YEAR_CONSTANTS.nrDividendInclusion;
         const curTotD1 = rrspDraw1 + wedgeDrawRrsp1 + (spousalDraw1 - spousalAttribToP2);
         const curTotD2 = rrspDraw2 + wedgeDrawRrsp2;
         const preNrTax = calcYearTax(curTotD1, curTotD2, 0, 0, spousalAttribToP2).totalTax;
@@ -3077,8 +3413,15 @@
           const nrShare2 = nrTax - nrShare1;
           p1NR -= nrShare1;
           p2NR -= nrShare2;
+          p1NrAcb += Math.max(0, div1 - nrShare1);
+          p2NrAcb += Math.max(0, div2 - nrShare2);
           taxPaidThisYear += nrTax;
+        } else {
+          p1NrAcb += div1;
+          p2NrAcb += div2;
         }
+        p1NrAcb = Math.min(p1NR, Math.max(0, p1NrAcb));
+        p2NrAcb = Math.min(p2NR, Math.max(0, p2NrAcb));
       }
 
       // Wealthsimple Standby LOC Year-End Margin Cure & Recovery Paydown (post-growth & post-NR tax):
@@ -3094,6 +3437,8 @@
             const takeNr = Math.min(nrTot, rem);
             const d1 = takeNr * (p1NR / nrTot);
             const d2 = takeNr - d1;
+            if (p1NR > 0 && d1 > 0) p1NrAcb = Math.max(0, p1NrAcb * (1 - d1 / p1NR));
+            if (p2NR > 0 && d2 > 0) p2NrAcb = Math.max(0, p2NrAcb * (1 - d2 / p2NR));
             p1NR -= d1; p2NR -= d2;
             rem -= takeNr; paid += takeNr;
           }
@@ -3166,6 +3511,7 @@
       }
 
       prevYearEndBal = currentTotalBal;
+      if (yearlyTotals) yearlyTotals.push(currentTotalBal);
       marketIndex = Math.max(0.10, marketIndex * (1 + activeDrawRoi));
       marketPeak = Math.max(marketPeak, marketIndex);
 
@@ -3209,6 +3555,14 @@
           totalBal: currentTotalBal,
           grossBal: grossTotalBal,
           nonRegBal: p1NR + p2NR,
+          partTimeInc: yrPlan.partTimeInc || 0,
+          lumpSumNet: yrPlan.lumpSumNet || 0,
+          balRrsp: p1R + p2R,
+          balSpousal: p1S,
+          balTfsa: p1T + p2T,
+          balNonReg: p1NR + p2NR,
+          balWedge: totalWedgeBalNow,
+          balLocDebt: locDebt,
           meltdownToTfsa: meltdownToTfsaNet,
           surplusToTfsa: surplusToTfsaThisYr,
           surplusToRrsp: surplusToRrspThisYr,
@@ -3237,6 +3591,14 @@
     }
 
     const finalGrossBal = p1R + p1S + p2R + p1T + p2T + p1NR + p2NR + cashWedgeTfsa1 + cashWedgeTfsa2 + cashWedgeRrsp1 + cashWedgeRrsp2;
+    const finalBalNet = Math.max(0, finalGrossBal - locDebt);
+    // Estimate final-year Canadian death tax (deemed disposition of RRSP/RRIF + 50% unrealized Margin gains; TFSA tax-free)
+    const finalRrspTotal = p1R + p1S + p2R + cashWedgeRrsp1 + cashWedgeRrsp2;
+    const finalNrTotal = p1NR + p2NR;
+    const finalNrGain = Math.max(0, finalNrTotal - Math.min(finalNrTotal, p1NrAcb + p2NrAcb));
+    const deemedDeathInc = finalRrspTotal + (finalNrGain * TAX_YEAR_CONSTANTS.capGainsInclusion);
+    const finalTerminalTax = deemedDeathInc > 0 ? calculateIndividualBcTax(deemedDeathInc, true, 0, 0, 999999) : 0;
+    const finalAfterTaxBal = Math.max(0, finalBalNet - finalTerminalTax);
     return {
       peakRRSP: peakRRSP,
       peakTFSA: peakTFSA,
@@ -3249,8 +3611,12 @@
       lifetimeLocInterest: lifetimeLocInterest,
       finalLocDebt: locDebt,
       finalGrossBal: finalGrossBal,
-      finalBal: Math.max(0, finalGrossBal - locDebt),
-      finalNonRegBal: p1NR + p2NR,
+      finalBal: finalBalNet,
+      finalTerminalTax: finalTerminalTax,
+      finalAfterTaxBal: finalAfterTaxBal,
+      finalNonRegBal: finalNrTotal,
+      finalNonRegAcb: Math.min(finalNrTotal, p1NrAcb + p2NrAcb),
+      yearlyTotals: yearlyTotals,
       lifetimeRrspToTfsa: lifetimeRrspToTfsa,
       retireTfsaRoom1: retireTfsaRoom1,
       retireTfsaRoom2: retireTfsaRoom2,
@@ -3266,8 +3632,8 @@
       p2CppAge: p2CppAge,
       p1OasAge: p1OasAge,
       p2OasAge: p2OasAge,
-      p1MonthlyCpp: computeAdjustedCpp(p1Cpp65, p1RetireAge, p1CppAge),
-      p2MonthlyCpp: computeAdjustedCpp(p2Cpp65, p2RetireAge, p2CppAge)
+      p1MonthlyCpp: computeAdjustedCpp(p1Cpp65, p1CppEquivAge, p1CppAge),
+      p2MonthlyCpp: computeAdjustedCpp(p2Cpp65, p2CppEquivAge, p2CppAge)
     };
   }
 
@@ -3312,15 +3678,82 @@
     'pre65HealthCost', 'guardrailMode', 'survivorScenario', 'survivorSpendPct',
     'wedgeYears', 'wedgeRoi', 'wedgeFundingSource', 'locMode', 'locInterestRate', 'locLtvPct', 'mcRuns', 'mcVol', 'mcStressPeriod', 'resilientTarget',
     'p1Name', 'p1CurrentAge', 'p1PensionMonthly', 'p1BridgeMonthly', 'p1PensionStartAge', 'p1PensionIndexing',
-    'p1Rrsp', 'p1RrspMonthly', 'p1SpousalRrsp', 'p1SpousalRrspMonthly', 'p1SpousalContribStopAge', 'p1Tfsa', 'p1TfsaMonthly', 'p1NonReg', 'p1NonRegMonthly', 'p1TfsaUnusedRoom', 'p1RrspUnusedRoom', 'p1Cpp65', 'p1CppStartAge', 'p1Oas65', 'p1OasStartAge',
+    'p1Rrsp', 'p1RrspMonthly', 'p1SpousalRrsp', 'p1SpousalRrspMonthly', 'p1SpousalContribStopAge', 'p1Tfsa', 'p1TfsaMonthly', 'p1NonReg', 'p1NonRegMonthly', 'p1NonRegAcbPct', 'p1PartTimeAnnual', 'p1PartTimeEndAge', 'p1TfsaUnusedRoom', 'p1RrspUnusedRoom', 'p1Cpp65', 'p1CppStartAge', 'p1Oas65', 'p1OasStartAge',
     'p2Name', 'p2CurrentAge', 'p2Dpsp', 'p2DpspMonthly', 'p2Rrsp', 'p2RrspMonthly', 'p2AnnualIncome', 'p2DpspMatchCapPct', 'p2DpspMatchRatePct',
-    'p2Tfsa', 'p2TfsaMonthly', 'p2NonReg', 'p2NonRegMonthly', 'p2TfsaUnusedRoom', 'p2RrspUnusedRoom', 'p2Cpp65', 'p2CppStartAge', 'p2Oas65', 'p2OasStartAge'
+    'p2Tfsa', 'p2TfsaMonthly', 'p2NonReg', 'p2NonRegMonthly', 'p2NonRegAcbPct', 'p2PartTimeAnnual', 'p2PartTimeEndAge', 'p2TfsaUnusedRoom', 'p2RrspUnusedRoom', 'p2Cpp65', 'p2CppStartAge', 'p2Oas65', 'p2OasStartAge'
   ];
+
+  function sanitizeProfileLumpSums(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const cleaned = [];
+    const limit = Math.min(rawList.length, 25);
+    for (let i = 0; i < limit; i++) {
+      const item = rawList[i];
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const name = (typeof item.name === 'string' ? item.name.trim() : '').slice(0, 80) || 'Lump-Sum Event';
+      const ageNum = Math.round(Number(item.age));
+      const age = Number.isFinite(ageNum) ? Math.max(20, Math.min(105, ageNum)) : 60;
+      const amtNum = Number(item.amount);
+      const amount = Number.isFinite(amtNum) ? Math.max(-50000000, Math.min(50000000, Math.round(amtNum))) : 0;
+      cleaned.push({ name, age, amount });
+    }
+    return cleaned;
+  }
+
+  function renderLumpSumsUI() {
+    const container = document.getElementById('lumpSumsContainer');
+    if (!container) return;
+    if (!Array.isArray(lumpSums) || lumpSums.length === 0) {
+      container.innerHTML = `<div style="font-size:0.78rem; color:#64748b; font-style:italic;">No one-time events added (e.g., vehicle replacement -$45,000, inheritance +$150,000, downsizing).</div>`;
+      return;
+    }
+    let html = '';
+    lumpSums.forEach((ev, idx) => {
+      html += `
+        <div class="lumpsum-row">
+          <div>
+            <div class="stage-badge-label">Description</div>
+            <input type="text" value="${escapeHtml(ev.name)}" maxlength="80" data-lump-idx="${idx}" data-lump-field="name" style="width:100%;">
+          </div>
+          <div>
+            <div class="stage-badge-label">At P1 Age</div>
+            <input type="number" value="${Math.round(Number(ev.age) || 60)}" min="20" max="105" data-lump-idx="${idx}" data-lump-field="age" style="width:100%;">
+          </div>
+          <div>
+            <div class="stage-badge-label">Amount ($ +/-)</div>
+            <input type="number" value="${Math.round(Number(ev.amount) || 0)}" step="5000" data-lump-idx="${idx}" data-lump-field="amount" style="width:100%;">
+          </div>
+          <div>
+            <button type="button" class="btn-delete-stage" data-lump-idx="${idx}" data-lump-action="remove">&times; Remove</button>
+          </div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  }
+
+  function addLumpSumEvent() {
+    if (lumpSums.length >= 25) { alert('Maximum 25 lump-sum events supported.'); return; }
+    const retAge = parseInt((document.getElementById('retireAge') || {}).value, 10) || 52;
+    lumpSums.push({ name: 'Vehicle / Renovation', age: Math.min(100, retAge + 8), amount: -40000 });
+    markPlanDirty();
+    markMeterStale('Lump-sum event added — re-run stress test or re-solve.');
+    renderLumpSumsUI();
+    recalculate();
+  }
+
+  function removeLumpSumEvent(idx) {
+    lumpSums.splice(idx, 1);
+    markPlanDirty();
+    markMeterStale('Lump-sum event removed — re-run stress test or re-solve.');
+    renderLumpSumsUI();
+    recalculate();
+  }
 
   function getProfileData() {
     let data = {
       timestamp: new Date().toISOString(),
-      version: '8.1.0',
+      version: '8.2.0',
       isManualIncomeMode: isManualIncomeMode,
       isResilientIncomeMode: isResilientIncomeMode,
       isMcCppOptimized: isMcCppOptimized,
@@ -3331,6 +3764,7 @@
       if (el) data[id] = el.value;
     });
     data.stages = JSON.parse(JSON.stringify(stages));
+    data.lumpSums = JSON.parse(JSON.stringify(lumpSums));
     return data;
   }
 
@@ -3361,6 +3795,9 @@
     p1TfsaMonthly: [0, 1000000],
     p1NonReg: [0, 100000000],
     p1NonRegMonthly: [0, 1000000],
+    p1NonRegAcbPct: [0, 100],
+    p1PartTimeAnnual: [0, 1000000],
+    p1PartTimeEndAge: [0, 85],
     p1TfsaUnusedRoom: [0, 10000000],
     p1RrspUnusedRoom: [0, 10000000],
     p1Cpp65: [0, 100000],
@@ -3378,6 +3815,9 @@
     p2TfsaMonthly: [0, 1000000],
     p2NonReg: [0, 100000000],
     p2NonRegMonthly: [0, 1000000],
+    p2NonRegAcbPct: [0, 100],
+    p2PartTimeAnnual: [0, 1000000],
+    p2PartTimeEndAge: [0, 85],
     p2TfsaUnusedRoom: [0, 10000000],
     p2RrspUnusedRoom: [0, 10000000],
     p2Cpp65: [0, 100000],
@@ -3438,6 +3878,9 @@
     p1TfsaMonthly: '583',
     p1NonReg: '0',
     p1NonRegMonthly: '0',
+    p1NonRegAcbPct: '100',
+    p1PartTimeAnnual: '0',
+    p1PartTimeEndAge: '0',
     p1TfsaUnusedRoom: '0',
     p1RrspUnusedRoom: '0',
     p1Cpp65: '1250',
@@ -3457,6 +3900,9 @@
     p2TfsaMonthly: '583',
     p2NonReg: '0',
     p2NonRegMonthly: '0',
+    p2NonRegAcbPct: '100',
+    p2PartTimeAnnual: '0',
+    p2PartTimeEndAge: '0',
     p2TfsaUnusedRoom: '0',
     p2RrspUnusedRoom: '0',
     p2Cpp65: '1100',
@@ -3571,7 +4017,13 @@
     if (validStages) {
       stages = validStages;
     }
+    if (Array.isArray(data.lumpSums)) {
+      lumpSums = sanitizeProfileLumpSums(data.lumpSums);
+    } else if (resetOmitted) {
+      lumpSums = [];
+    }
     renderStagesUI();
+    renderLumpSumsUI();
     recalculate();
   }
 
@@ -3650,10 +4102,151 @@
     }
   }
 
+  // --- Optional Web Crypto AES-GCM Passphrase Encryption (Offline, Zero External Calls) ---
+  function bytesToBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function getSubtleCrypto() {
+    if (typeof crypto !== 'undefined' && crypto && crypto.subtle) return crypto;
+    if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) return window.crypto;
+    return null;
+  }
+
+  async function encryptProfileJson(plainJsonStr, passphrase) {
+    const c = getSubtleCrypto();
+    if (!c) throw new Error('Web Crypto AES-GCM is unavailable in this browser.');
+    if (!passphrase || passphrase.length < 4) throw new Error('Passphrase must be at least 4 characters.');
+    const enc = new TextEncoder();
+    const salt = c.getRandomValues(new Uint8Array(16));
+    const iv = c.getRandomValues(new Uint8Array(12));
+    const keyMaterial = await c.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    const aesKey = await c.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt']
+    );
+    const cipherBuf = await c.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, enc.encode(plainJsonStr));
+    return {
+      format: 'bc-retire-enc-v1',
+      encrypted: true,
+      iterations: 250000,
+      salt: bytesToBase64(salt),
+      iv: bytesToBase64(iv),
+      ciphertext: bytesToBase64(new Uint8Array(cipherBuf))
+    };
+  }
+
+  async function decryptProfileJson(envelope, passphrase) {
+    const c = getSubtleCrypto();
+    if (!c) throw new Error('Web Crypto AES-GCM is unavailable in this browser.');
+    if (!envelope || envelope.format !== 'bc-retire-enc-v1' || !envelope.encrypted) {
+      throw new Error('Unsupported encrypted scenario format.');
+    }
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+    const salt = base64ToBytes(envelope.salt);
+    const iv = base64ToBytes(envelope.iv);
+    const ct = base64ToBytes(envelope.ciphertext);
+    const iters = Math.max(100000, Math.min(1000000, Number(envelope.iterations) || 250000));
+    const keyMaterial = await c.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    const aesKey = await c.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: iters, hash: 'SHA-256' },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt']
+    );
+    const plainBuf = await c.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ct);
+    return dec.decode(plainBuf);
+  }
+
+  function promptCryptoPassphrase(mode = 'encrypt') {
+    return new Promise((resolve) => {
+      const backdrop = document.getElementById('cryptoModalBackdrop');
+      const titleEl = document.getElementById('cryptoModalTitle');
+      const descEl = document.getElementById('cryptoModalDesc');
+      const passEl = document.getElementById('cryptoPassInput');
+      const confWrap = document.getElementById('cryptoConfirmWrap');
+      const confEl = document.getElementById('cryptoPassConfirm');
+      const errEl = document.getElementById('cryptoModalErr');
+      const btnCancel = document.getElementById('btnCryptoCancel');
+      const btnSubmit = document.getElementById('btnCryptoSubmit');
+      if (!backdrop || !passEl || !btnCancel || !btnSubmit) { resolve(null); return; }
+
+      titleEl.innerText = mode === 'encrypt' ? 'Encrypt Scenario File (AES-GCM)' : 'Unlock Encrypted Scenario';
+      descEl.innerText = mode === 'encrypt'
+        ? 'Enter a passphrase to encrypt this saved file locally (250,000 PBKDF2 iterations + AES-GCM-256). Keep it safe — it cannot be recovered.'
+        : 'This file is encrypted. Enter its passphrase to decrypt locally in your browser.';
+      passEl.value = '';
+      if (confEl) confEl.value = '';
+      if (confWrap) confWrap.style.display = mode === 'encrypt' ? 'flex' : 'none';
+      if (errEl) errEl.innerText = '';
+      backdrop.style.display = 'flex';
+      if (backdrop.setAttribute) backdrop.setAttribute('aria-hidden', 'false');
+      setTimeout(() => { if (passEl.focus) passEl.focus(); }, 20);
+
+      const cleanup = (val) => {
+        backdrop.style.display = 'none';
+        if (backdrop.setAttribute) backdrop.setAttribute('aria-hidden', 'true');
+        btnCancel.onclick = null;
+        btnSubmit.onclick = null;
+        passEl.onkeydown = null;
+        if (confEl) confEl.onkeydown = null;
+        resolve(val);
+      };
+
+      btnCancel.onclick = () => cleanup(null);
+      const submit = () => {
+        const p = passEl.value || '';
+        if (p.length < 4) { if (errEl) errEl.innerText = 'Passphrase must be at least 4 characters.'; return; }
+        if (mode === 'encrypt' && confEl && confEl.value !== p) {
+          if (errEl) errEl.innerText = 'Passphrases do not match.';
+          return;
+        }
+        cleanup(p);
+      };
+      btnSubmit.onclick = submit;
+      passEl.onkeydown = (e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') cleanup(null); };
+      if (confEl) confEl.onkeydown = (e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') cleanup(null); };
+    });
+  }
+
+  function toggleEncryptMode() {
+    encryptSaveEnabled = !encryptSaveEnabled;
+    const btn = document.getElementById('btnToggleEncrypt');
+    if (btn) {
+      btn.innerText = encryptSaveEnabled ? '\uD83D\uDD12 Encrypt JSON' : '\uD83D\uDD13 Plain JSON';
+      if (btn.classList) {
+        if (encryptSaveEnabled) btn.classList.add('btn-encrypt-on');
+        else btn.classList.remove('btn-encrypt-on');
+      }
+    }
+    showToast(encryptSaveEnabled ? 'Saves will prompt for AES-GCM encryption passphrase.' : 'Saves switched back to plain JSON.');
+  }
+
   async function writeProfileToHandle(handle) {
     const data = getProfileData();
+    let payloadStr = JSON.stringify(data, null, 2);
+    if (encryptSaveEnabled) {
+      const pass = await promptCryptoPassphrase('encrypt');
+      if (!pass) return false;
+      const env = await encryptProfileJson(payloadStr, pass);
+      payloadStr = JSON.stringify(env, null, 2);
+    }
     const writable = await handle.createWritable();
-    await writable.write(JSON.stringify(data, null, 2));
+    await writable.write(payloadStr);
     await writable.close();
     activeFileHandle = handle;
     activeFileName = handle.name || buildScenarioFilename();
@@ -3661,7 +4254,8 @@
     lastFileSavedTime = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     saveToBrowserStorage();
     updateSaveStatusUI();
-    showToast(`Saved to ${activeFileName}`);
+    showToast(`Saved${encryptSaveEnabled ? ' (encrypted)' : ''} to ${activeFileName}`);
+    return true;
   }
 
   async function saveScenarioToFile(forceSaveAs = false) {
@@ -3710,9 +4304,18 @@
         return;
       }
       const text = await file.text();
-      const parsed = JSON.parse(text, stripDangerousJsonKeys);
+      let parsed = JSON.parse(text, stripDangerousJsonKeys);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         throw new Error('Scenario root must be a JSON object.');
+      }
+      if (parsed.encrypted === true && parsed.format === 'bc-retire-enc-v1') {
+        const pass = await promptCryptoPassphrase('decrypt');
+        if (!pass) return;
+        const decryptedText = await decryptProfileJson(parsed, pass);
+        parsed = JSON.parse(decryptedText, stripDangerousJsonKeys);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('Decrypted payload is not a valid scenario object.');
+        }
       }
       activeFileHandle = handle;
       activeFileName = file.name || handle.name || 'scenario.json';
@@ -3752,11 +4355,13 @@
       { name: "Slow-Go Phase", duration: 10, pct: 80, customNet: null },
       { name: "No-Go / Care Phase", duration: 0, pct: 65, customNet: null }
     ];
+    lumpSums = [];
     Object.keys(PROFILE_FIELD_DEFAULTS).forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = PROFILE_FIELD_DEFAULTS[id];
     });
     renderStagesUI();
+    renderLumpSumsUI();
     recalculate();
     suppressAutosave = false;
     updateSaveStatusUI();
@@ -3766,16 +4371,34 @@
   function exportProfileJSON() {
     const data = getProfileData();
     const filename = buildScenarioFilename();
+    const plainStr = JSON.stringify(data, null, 2);
 
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const triggerDownload = (content, name) => {
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    if (encryptSaveEnabled) {
+      promptCryptoPassphrase('encrypt').then(async (pass) => {
+        if (!pass) return;
+        try {
+          const env = await encryptProfileJson(plainStr, pass);
+          triggerDownload(JSON.stringify(env, null, 2), filename);
+          showToast('Encrypted scenario exported to JSON!');
+        } catch (err) {
+          alert('Encryption failed: ' + err.message);
+        }
+      });
+      return;
+    }
+    triggerDownload(plainStr, filename);
     showToast('Scenario exported to JSON file!');
   }
 
@@ -3859,11 +4482,20 @@
     }
 
     const reader = new FileReader();
-    reader.onload = function(e) {
+    reader.onload = async function(e) {
       try {
-        const parsed = JSON.parse(e.target.result, stripDangerousJsonKeys);
+        let parsed = JSON.parse(e.target.result, stripDangerousJsonKeys);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
           throw new Error('Scenario root must be a JSON object.');
+        }
+        if (parsed.encrypted === true && parsed.format === 'bc-retire-enc-v1') {
+          const pass = await promptCryptoPassphrase('decrypt');
+          if (!pass) return;
+          const decryptedText = await decryptProfileJson(parsed, pass);
+          parsed = JSON.parse(decryptedText, stripDangerousJsonKeys);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Decrypted payload is not a valid scenario object.');
+          }
         }
         activeFileHandle = null;
         activeFileName = file.name || '';
@@ -3926,13 +4558,15 @@
         paths.push(buildMcPath(s.yearsToRetire, s.totalRetireYears, s.accumRoi, s.drawRoi, s.vol, s.stressMode));
       }
 
-      async function evalConfigOnPaths(cfg, n, doneOffset, totalWork, labelPrefix) {
+      async function evalConfigOnPaths(cfg, n, doneOffset, totalWork, labelPrefix, collectFan = false) {
         let wins = 0;
         let guardrailSum = 0;
         const wealths = [];
+        const allPaths = collectFan ? [] : null;
         for (let t = 0; t < n; t++) {
-          const sim = runSimulation(s1NetToRun, cfg, true, paths[t].decumRois, paths[t].accumRois);
+          const sim = runSimulation(s1NetToRun, cfg, true, paths[t].decumRois, paths[t].accumRois, collectFan);
           wealths.push(sim.finalBal);
+          if (collectFan && sim.yearlyTotals) allPaths.push(sim.yearlyTotals);
           guardrailSum += (sim.guardrailTriggerYears || 0);
           if (!sim.depleted && sim.finalBal >= 0) wins++;
           if (t % 35 === 34 || t === n - 1) {
@@ -3945,7 +4579,7 @@
         }
         const sortedWealths = [...wealths].sort((a, b) => a - b);
         const medianW = sortedWealths[Math.floor(sortedWealths.length * 0.5)] || 0;
-        return { cfg: { ...cfg }, wins, sortedWealths, medianW, avgGuardrailYrs: guardrailSum / Math.max(1, n) };
+        return { cfg: { ...cfg }, wins, sortedWealths, medianW, allPaths, avgGuardrailYrs: guardrailSum / Math.max(1, n) };
       }
 
       let winner = null;
@@ -3973,7 +4607,7 @@
           const topTwo = screened.slice(0, 2);
           const fullResults = [];
           for (let i = 0; i < topTwo.length; i++) {
-            const res = await evalConfigOnPaths(topTwo[i].cfg, trials, doneOffset, totalWork, `Verifying ${formatCfgLabel(topTwo[i].cfg)}`);
+            const res = await evalConfigOnPaths(topTwo[i].cfg, trials, doneOffset, totalWork, `Verifying ${formatCfgLabel(topTwo[i].cfg)}`, true);
             fullResults.push(res);
             doneOffset += trials;
           }
@@ -3988,11 +4622,16 @@
         autoSwitchedCpp = true;
         recalculate();
       } else {
-        winner = await evalConfigOnPaths(currentOptimalCfg, trials, 0, trials, 'Simulated');
+        winner = await evalConfigOnPaths(currentOptimalCfg, trials, 0, trials, 'Simulated', true);
       }
 
       const successRate = ((winner.wins / trials) * 100).toFixed(1);
       updateSuccessMeter(successRate, trials, winner.wins, winner.sortedWealths);
+      if (winner.allPaths && winner.allPaths.length > 0) {
+        const retAgeNow = parseInt((document.getElementById('retireAge') || {}).value, 10) || 52;
+        lastMcPercentiles = computeYearlyPercentiles(winner.allPaths);
+        renderMcFanChart(lastMcPercentiles, retAgeNow);
+      }
 
       const note = document.getElementById('mcMeterNote');
       if (note) {
@@ -4030,6 +4669,7 @@
     const meterMarker = document.getElementById('mcMeterMarker');
 
     meterVal.innerText = `${rate.toFixed(1)}%`;
+    lastMcSuccessText = `${rate.toFixed(1)}%`;
     meterMarker.style.left = `${Math.max(0, Math.min(100, rate))}%`;
 
     if (rate >= 85) {
@@ -4058,6 +4698,162 @@
     document.getElementById('mcTrialCountVal').innerText = `${trials} Trials`;
   }
 
+  // --- Monte Carlo Percentile Fan Chart (P10 / P50 / P90 Over Time) ---
+  function computeYearlyPercentiles(allPaths) {
+    if (!Array.isArray(allPaths) || allPaths.length === 0) return null;
+    const yrs = allPaths[0].length;
+    const p10 = [], p50 = [], p90 = [];
+    for (let y = 0; y < yrs; y++) {
+      const col = allPaths.map(p => Number(p[y]) || 0).sort((a, b) => a - b);
+      p10.push(col[Math.floor(col.length * 0.10)] || 0);
+      p50.push(col[Math.floor(col.length * 0.50)] || 0);
+      p90.push(col[Math.floor(col.length * 0.90)] || 0);
+    }
+    return { p10, p50, p90 };
+  }
+
+  function renderMcFanChart(pctData, startAge) {
+    const wrap = document.getElementById('mcFanChartWrap');
+    const svg = document.getElementById('mcFanChart');
+    if (!wrap || !svg || !pctData || !pctData.p50 || pctData.p50.length < 2) return;
+    wrap.style.display = 'block';
+    const W = 1000, H = 220, padL = 70, padR = 25, padT = 18, padB = 34;
+    const cW = W - padL - padR, cH = H - padT - padB;
+    const n = pctData.p50.length;
+    let maxVal = 10000;
+    pctData.p90.forEach(v => { if (v > maxVal) maxVal = v; });
+    const step = maxVal > 2000000 ? 500000 : (maxVal > 500000 ? 250000 : 100000);
+    maxVal = Math.ceil((maxVal * 1.06) / step) * step;
+
+    const xOf = (i) => padL + (i / (n - 1)) * cW;
+    const yOf = (v) => padT + cH - (Math.max(0, v) / maxVal) * cH;
+
+    let inner = '';
+    for (let i = 0; i <= 4; i++) {
+      const v = (maxVal / 4) * i;
+      const y = yOf(v);
+      inner += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="${i === 0 ? 'none' : '3,3'}" />`;
+      inner += `<text x="${padL - 8}" y="${y + 4}" font-size="10.5" fill="#64748b" text-anchor="end">$${v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : Math.round(v / 1000) + 'k'}</text>`;
+    }
+
+    const p90Pts = pctData.p90.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`);
+    const p10Rev = pctData.p10.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).reverse();
+    const p50Pts = pctData.p50.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`);
+    const p10Pts = pctData.p10.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`);
+
+    inner += `<path d="M ${p90Pts.join(' L ')} L ${p10Rev.join(' L ')} Z" fill="#c4b5fd" opacity="0.32" />`;
+    inner += `<polyline points="${p90Pts.join(' ')}" fill="none" stroke="#047857" stroke-width="2" />`;
+    inner += `<polyline points="${p50Pts.join(' ')}" fill="none" stroke="#1e40af" stroke-width="2.5" />`;
+    inner += `<polyline points="${p10Pts.join(' ')}" fill="none" stroke="#b91c1c" stroke-width="2" stroke-dasharray="5,3" />`;
+
+    const interval = n > 35 ? 5 : (n > 20 ? 3 : 2);
+    for (let i = 0; i < n; i++) {
+      if (i !== 0 && i !== n - 1 && i % interval !== 0) continue;
+      inner += `<text x="${xOf(i).toFixed(1)}" y="${H - 10}" font-size="10" fill="#475569" text-anchor="middle" font-weight="600">Age ${Math.round(startAge + i)}</text>`;
+    }
+    svg.innerHTML = inner;
+  }
+
+  // --- Side-by-Side Scenario A/B Comparison ---
+  function pinBaselineScenario() {
+    const retAge = parseInt((document.getElementById('retireAge') || {}).value, 10) || 52;
+    const s1Net = (isManualIncomeMode && stages[0] && stages[0].customNet !== null) ? stages[0].customNet : maxOptimizedS1Net;
+    const finalRun = runSimulation(s1Net, currentOptimalCfg, true);
+    const label = `Retire ${retAge} (${formatCfgLabel(currentOptimalCfg)})`;
+    pinnedBaseline = {
+      label,
+      retireAge: retAge,
+      stage1Net: s1Net,
+      totalPeak: finalRun.totalPeak,
+      lifetimeTax: finalRun.lifetimeTax,
+      finalBal: finalRun.finalBal,
+      finalAfterTaxBal: finalRun.finalAfterTaxBal,
+      cppLabel: formatCfgLabel(currentOptimalCfg),
+      mcText: lastMcSuccessText
+    };
+    const clearBtn = document.getElementById('btnClearBaseline');
+    if (clearBtn) clearBtn.style.display = 'inline-flex';
+    renderScenarioCompare(finalRun);
+    showToast(`Pinned Scenario A: ${label}`);
+  }
+
+  function clearBaselineScenario() {
+    pinnedBaseline = null;
+    const clearBtn = document.getElementById('btnClearBaseline');
+    if (clearBtn) clearBtn.style.display = 'none';
+    const panel = document.getElementById('comparePanel');
+    if (panel) panel.style.display = 'none';
+  }
+
+  function renderScenarioCompare(currentRun) {
+    const panel = document.getElementById('comparePanel');
+    if (!panel) return;
+    if (!pinnedBaseline || !currentRun) {
+      panel.style.display = 'none';
+      return;
+    }
+    panel.style.display = 'block';
+    const curRetireAge = parseInt((document.getElementById('retireAge') || {}).value, 10) || 52;
+    const curS1 = (isManualIncomeMode && stages[0] && stages[0].customNet !== null) ? stages[0].customNet : maxOptimizedS1Net;
+    const fmtDelta = (val, invertGood = false) => {
+      if (Math.abs(val) < 1) return `<span style="color:#64748b;">—</span>`;
+      const isGood = invertGood ? (val < 0) : (val > 0);
+      const cls = isGood ? 'compare-delta-pos' : 'compare-delta-neg';
+      return `<span class="${cls}">${val > 0 ? '+' : '-'}${formatCurr(Math.abs(val))}</span>`;
+    };
+    const curCfg = formatCfgLabel(currentOptimalCfg);
+    panel.innerHTML = `
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Scenario A (Pinned: ${escapeHtml(pinnedBaseline.label)})</th>
+            <th>Scenario B (Current: Retire ${curRetireAge})</th>
+            <th>Difference (B &minus; A)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Stage 1 Net Spend / yr</td>
+            <td>${formatCurr(pinnedBaseline.stage1Net)}</td>
+            <td>${formatCurr(curS1)}</td>
+            <td>${fmtDelta(curS1 - pinnedBaseline.stage1Net)}</td>
+          </tr>
+          <tr>
+            <td>Portfolio at Retirement</td>
+            <td>${formatCurr(pinnedBaseline.totalPeak)}</td>
+            <td>${formatCurr(currentRun.totalPeak)}</td>
+            <td>${fmtDelta(currentRun.totalPeak - pinnedBaseline.totalPeak)}</td>
+          </tr>
+          <tr>
+            <td>Lifetime BC + Fed Tax</td>
+            <td>${formatCurr(pinnedBaseline.lifetimeTax)}</td>
+            <td>${formatCurr(currentRun.lifetimeTax)}</td>
+            <td>${fmtDelta(currentRun.lifetimeTax - pinnedBaseline.lifetimeTax, true)}</td>
+          </tr>
+          <tr>
+            <td>Pre-Tax Estate (Horizon)</td>
+            <td>${formatCurr(pinnedBaseline.finalBal)}</td>
+            <td>${formatCurr(currentRun.finalBal)}</td>
+            <td>${fmtDelta(currentRun.finalBal - pinnedBaseline.finalBal)}</td>
+          </tr>
+          <tr>
+            <td>After-Tax Estate (Est.)</td>
+            <td>${formatCurr(pinnedBaseline.finalAfterTaxBal)}</td>
+            <td>${formatCurr(currentRun.finalAfterTaxBal)}</td>
+            <td>${fmtDelta(currentRun.finalAfterTaxBal - pinnedBaseline.finalAfterTaxBal)}</td>
+          </tr>
+          <tr>
+            <td>CPP / OAS Timing</td>
+            <td>${escapeHtml(pinnedBaseline.cppLabel)}</td>
+            <td>${escapeHtml(curCfg)}</td>
+            <td>${pinnedBaseline.cppLabel === curCfg ? '<span style="color:#64748b;">Same</span>' : '<span style="color:#2563eb; font-weight:700;">Changed</span>'}</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  }
+
   let chartMode = 'bar';
 
   function toggleChartType() {
@@ -4066,12 +4862,158 @@
     renderChart();
   }
 
+  function toggleChartView() {
+    chartView = (chartView === 'income') ? 'balances' : 'income';
+    const btn = document.getElementById('btnToggleChartView');
+    if (btn) btn.innerText = (chartView === 'income') ? 'View Portfolio Balances' : 'View Income Sources';
+    const titleEl = document.getElementById('chartSectionTitle');
+    if (titleEl) {
+      titleEl.innerText = (chartView === 'income')
+        ? '5. Annual Funding Sources Breakdown (Where Your Income Comes From)'
+        : '5. Portfolio Balance Trajectory Over Time (Real Dollars)';
+    }
+    renderChart();
+  }
+
+  function renderBalancesChart(svg, p1Name, p2Name) {
+    const rows = latestLedgerData;
+    if (!rows || rows.length === 0) return;
+    const W = 1000, H = 380, padL = 72, padR = 25, padT = 30, padB = 45;
+    const chartW = W - padL - padR, chartH = H - padT - padB;
+    let maxVal = 100000;
+    rows.forEach(r => {
+      const stack = (r.balRrsp || 0) + (r.balSpousal || 0) + (r.balTfsa || 0) + (r.balNonReg || 0) + (r.balWedge || 0);
+      if (stack > maxVal) maxVal = stack;
+    });
+    const step = maxVal > 2000000 ? 500000 : (maxVal > 500000 ? 250000 : 100000);
+    maxVal = Math.ceil((maxVal * 1.08) / step) * step;
+
+    let svgInner = '';
+    for (let i = 0; i <= 5; i++) {
+      const v = (maxVal / 5) * i;
+      const y = padT + chartH - (i / 5) * chartH;
+      svgInner += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="${i === 0 ? 'none' : '3,3'}" />`;
+      svgInner += `<text x="${padL - 10}" y="${y + 4}" font-size="11" fill="#64748b" text-anchor="end">$${v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : Math.round(v / 1000) + 'k'}</text>`;
+    }
+    const n = rows.length, colW = chartW / n, barW = Math.max(4, Math.min(24, colW * 0.72));
+    const balColors = { rrsp: '#7c3aed', spousal: '#0284c7', tfsa: '#059669', nonreg: '#d97706', wedge: '#f97316' };
+
+    if (chartMode === 'bar') {
+      rows.forEach((r, idx) => {
+        const cx = padL + idx * colW + (colW / 2), bx = cx - (barW / 2);
+        let currY = padT + chartH;
+        const layers = [
+          { val: r.balRrsp || 0, color: balColors.rrsp, label: 'RRSP + DPSP' },
+          { val: r.balSpousal || 0, color: balColors.spousal, label: 'Spousal RRSP' },
+          { val: r.balTfsa || 0, color: balColors.tfsa, label: 'TFSA' },
+          { val: r.balNonReg || 0, color: balColors.nonreg, label: 'Margin / Non-Reg' },
+          { val: r.balWedge || 0, color: balColors.wedge, label: 'Cash Wedge' }
+        ];
+        layers.forEach(ly => {
+          if (ly.val > 0) {
+            const hSeg = (ly.val / maxVal) * chartH;
+            currY -= hSeg;
+            svgInner += `<rect x="${bx}" y="${currY}" width="${barW}" height="${hSeg}" fill="${ly.color}" rx="1" data-idx="${idx}" class="chart-hover-node" style="cursor:pointer;"><title>Age ${escapeHtml(r.ageLabel)} | ${ly.label}: ${formatCurr(ly.val)}</title></rect>`;
+          }
+        });
+      });
+    } else {
+      const series = [
+        { k: 'balRrsp', c: balColors.rrsp },
+        { k: 'balSpousal', c: balColors.spousal },
+        { k: 'balTfsa', c: balColors.tfsa },
+        { k: 'balNonReg', c: balColors.nonreg },
+        { k: 'balWedge', c: balColors.wedge }
+      ];
+      const cumB = new Array(n).fill(0);
+      series.forEach(s => {
+        const top = [], bot = [];
+        rows.forEach((r, idx) => {
+          const x = padL + idx * colW + (colW / 2);
+          const v = r[s.k] || 0;
+          top.push(`${x},${padT + chartH - ((cumB[idx] + v) / maxVal) * chartH}`);
+          bot.unshift(`${x},${padT + chartH - (cumB[idx] / maxVal) * chartH}`);
+          cumB[idx] += v;
+        });
+        svgInner += `<path d="M ${top.join(' L ')} L ${bot.join(' L ')} Z" fill="${s.c}" opacity="0.86" />`;
+      });
+    }
+
+    if (rows.some(r => (r.balLocDebt || 0) > 10)) {
+      const pts = rows.map((r, idx) => `${padL + idx * colW + (colW / 2)},${padT + chartH - ((r.balLocDebt || 0) / maxVal) * chartH}`);
+      svgInner += `<polyline points="${pts.join(' ')}" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="5,3" />`;
+    }
+
+    const labelInterval = n > 35 ? 4 : (n > 20 ? 2 : 1);
+    rows.forEach((r, idx) => {
+      const isLast = idx === n - 1;
+      if (!isLast && (idx % labelInterval !== 0 || (n - 1 - idx) * colW < 44)) return;
+      const ageParts = r.ageLabel.split(' / ');
+      const ageSplit = (ageParts[0] && ageParts[0] !== '\u2014') ? ageParts[0] : (ageParts[1] || r.year);
+      svgInner += `<text x="${padL + idx * colW + (colW / 2)}" y="${H - padB + 16}" font-size="10.5" fill="#475569" text-anchor="middle" font-weight="600">Age ${escapeHtml(ageSplit)}</text>`;
+    });
+    svgInner += `<line x1="${padL}" y1="${padT + chartH}" x2="${W - padR}" y2="${padT + chartH}" stroke="#475569" stroke-width="1.5" />`;
+    svg.innerHTML = svgInner;
+
+    const tip = document.getElementById('chartTooltip');
+    if (tip) {
+      svg.onmousemove = function(e) {
+        const target = e.target;
+        const idxAttr = (target && target.classList && target.classList.contains('chart-hover-node')) ? target.getAttribute('data-idx') : null;
+        const idx = idxAttr !== null ? parseInt(idxAttr, 10) : NaN;
+        const r = !isNaN(idx) ? rows[idx] : null;
+        if (!r) { tip.style.display = 'none'; return; }
+        tip.innerHTML = `
+          <div style="font-weight:700; color:#93c5fd; margin-bottom:0.2rem;">Age: ${escapeHtml(r.ageLabel)} (${escapeHtml(r.stage)})</div>
+          <div>Total Net Worth: <strong>${formatCurr(r.totalBal)}</strong></div>
+          <div>RRSP + DPSP: ${formatCurr(r.balRrsp || 0)}</div>
+          ${(r.balSpousal || 0) > 10 ? `<div>Spousal RRSP: ${formatCurr(r.balSpousal)}</div>` : ''}
+          <div>TFSA: ${formatCurr(r.balTfsa || 0)}</div>
+          ${(r.balNonReg || 0) > 10 ? `<div>Margin / Non-Reg: ${formatCurr(r.balNonReg)}</div>` : ''}
+          ${(r.balWedge || 0) > 10 ? `<div>Cash Wedge: ${formatCurr(r.balWedge)}</div>` : ''}
+          ${(r.balLocDebt || 0) > 10 ? `<div style="color:#fda4af;">Standby LOC Debt: -${formatCurr(r.balLocDebt)}</div>` : ''}
+        `;
+        tip.style.display = 'block';
+      };
+      svg.onmouseleave = function() { tip.style.display = 'none'; };
+    }
+  }
+
   function renderChart() {
     const svg = document.getElementById('incomeChart');
     if (!svg || !latestLedgerData || latestLedgerData.length === 0) return;
 
     const p1Name = document.getElementById('p1Name').value.trim() || 'Partner 1';
     const p2Name = document.getElementById('p2Name').value.trim() || 'Partner 2';
+
+    const legendEl = document.getElementById('chartLegend');
+    if (chartView === 'balances') {
+      if (legendEl) {
+        legendEl.innerHTML = `
+          <div style="display:flex; align-items:center; gap:0.35rem;"><span style="width:12px; height:12px; border-radius:3px; background:#7c3aed; display:inline-block;"></span> RRSP + DPSP</div>
+          <div style="display:flex; align-items:center; gap:0.35rem;"><span style="width:12px; height:12px; border-radius:3px; background:#0284c7; display:inline-block;"></span> Spousal RRSP</div>
+          <div style="display:flex; align-items:center; gap:0.35rem;"><span style="width:12px; height:12px; border-radius:3px; background:#059669; display:inline-block;"></span> TFSA</div>
+          <div style="display:flex; align-items:center; gap:0.35rem;"><span style="width:12px; height:12px; border-radius:3px; background:#d97706; display:inline-block;"></span> Margin / Non-Reg</div>
+          <div style="display:flex; align-items:center; gap:0.35rem;"><span style="width:12px; height:12px; border-radius:3px; background:#f97316; display:inline-block;"></span> Cash Wedge</div>
+          <div style="display:flex; align-items:center; gap:0.35rem;"><span style="width:14px; height:3px; background:#e11d48; display:inline-block;"></span> Standby LOC Debt</div>
+        `;
+      }
+      renderBalancesChart(svg, p1Name, p2Name);
+      return;
+    }
+
+    if (legendEl && !document.getElementById('legP1RrspTxt')) {
+      legendEl.innerHTML = `
+        <div style="display:flex; align-items:center; gap:0.35rem;"><span style="width:12px; height:12px; border-radius:3px; background:#f59e0b; display:inline-block;"></span> DB Pension &amp; Bridge</div>
+        <div style="display:flex; align-items:center; gap:0.35rem;"><span style="width:12px; height:12px; border-radius:3px; background:#10b981; display:inline-block;"></span> CPP &amp; OAS</div>
+        <div style="display:flex; align-items:center; gap:0.35rem;"><span style="width:12px; height:12px; border-radius:3px; background:#f97316; display:inline-block;"></span> Cash Wedge Draw</div>
+        <div id="legLocWrap" style="display:none; align-items:center; gap:0.35rem;"><span style="width:12px; height:12px; border-radius:3px; background:#e11d48; display:inline-block;"></span> Standby LOC Draw</div>
+        <div style="display:flex; align-items:center; gap:0.35rem;"><span id="legP1Rrsp" style="width:12px; height:12px; border-radius:3px; background:#0284c7; display:inline-block;"></span> <span id="legP1RrspTxt">P1 RRSP</span></div>
+        <div style="display:flex; align-items:center; gap:0.35rem;"><span id="legP2Rrsp" style="width:12px; height:12px; border-radius:3px; background:#7c3aed; display:inline-block;"></span> <span id="legP2RrspTxt">P2 RRSP/DPSP</span></div>
+        <div style="display:flex; align-items:center; gap:0.35rem;"><span id="legP1Tfsa" style="width:12px; height:12px; border-radius:3px; background:#38bdf8; display:inline-block;"></span> <span id="legP1TfsaTxt">P1 TFSA</span></div>
+        <div style="display:flex; align-items:center; gap:0.35rem;"><span id="legP2Tfsa" style="width:12px; height:12px; border-radius:3px; background:#c084fc; display:inline-block;"></span> <span id="legP2TfsaTxt">P2 TFSA</span></div>
+      `;
+    }
 
     document.getElementById('legP1RrspTxt').innerText = p1Name + ' RRSP';
     document.getElementById('legP2RrspTxt').innerText = p2Name + ' RRSP/DPSP';
@@ -4499,11 +5441,14 @@
     const locDebtSuffix = (finalRun.finalLocDebt || 0) >= 10
       ? ` (Net after ${formatCurr(finalRun.finalLocDebt)} LOC debt)`
       : '';
+    let finalBalanceNote = '';
     if (finalRun.finalBal > 5000) {
       finalBalStat.style.color = '#047857';
-      finalBalSub.innerText = ((finalRun.finalNonRegBal > 5000)
+      const afterTaxNote = ` | After-tax est.: ${formatCurr(finalRun.finalAfterTaxBal)} (${formatCurr(finalRun.finalTerminalTax)} death tax)`;
+      finalBalanceNote = ((finalRun.finalNonRegBal > 5000)
         ? `Includes ${formatCurr(finalRun.finalNonRegBal)} Non-Reg overflow above TFSA cap`
-        : `Surplus cushion funded through age ${lifeExp}`) + locDebtSuffix;
+        : `Surplus cushion funded through age ${lifeExp}`) + locDebtSuffix + afterTaxNote;
+      finalBalSub.innerText = finalBalanceNote;
     } else if (finalRun.depleted) {
       finalBalStat.style.color = '#dc2626';
       finalBalStat.innerText = '$0';
@@ -4577,6 +5522,7 @@
 
     renderLedgerTable();
     renderChart();
+    renderScenarioCompare(finalRun);
     saveToBrowserStorage();
   }
 
@@ -4593,6 +5539,8 @@
       (row.guardrailCut || 0) > 0 ||
       Boolean(row.isSurvivor) ||
       (row.spousalAttribToP2 || 0) >= 10 ||
+      (row.partTimeInc || 0) >= 10 ||
+      Math.abs(row.lumpSumNet || 0) >= 10 ||
       (row.nrDrawTotal || 0) >= 10;
   }
 
@@ -4623,6 +5571,9 @@
     if ((row.locDraw || 0) >= 10) pills.push(`<span class="tag-ev tag-ev-loc">LOC +${formatCurr(row.locDraw)}</span>`);
     if ((row.locRepay || 0) >= 10) pills.push(`<span class="tag-ev tag-ev-loc-repay">LOC -${formatCurr(row.locRepay)}</span>`);
     if ((row.spousalAttribToP2 || 0) >= 10) pills.push(`<span class="tag-ev tag-ev-spousal">Attrib&rarr;P2 ${formatCurr(row.spousalAttribToP2)}</span>`);
+    if ((row.partTimeInc || 0) >= 10) pills.push(`<span class="tag-ev tag-ev-pt">Part-Time +${formatCurr(row.partTimeInc)}</span>`);
+    if ((row.lumpSumNet || 0) >= 10) pills.push(`<span class="tag-ev tag-ev-lump-pos">Windfall +${formatCurr(row.lumpSumNet)}</span>`);
+    if ((row.lumpSumNet || 0) <= -10) pills.push(`<span class="tag-ev tag-ev-lump-neg">Lump Sum -${formatCurr(Math.abs(row.lumpSumNet))}</span>`);
     if (row.isSurvivor) pills.push(`<span class="tag-ev tag-ev-surv">Survivor</span>`);
     return `<div class="stage-cell-wrap"><span class="tag ${escapeHtml(row.badge)}">${escapeHtml(cleanBaseStage)}</span>${pills.length ? `<div class="ev-pills">${pills.join('')}</div>` : ''}</div>`;
   }
@@ -4726,6 +5677,7 @@
 
   // Event bindings
   const clickBindings = [
+    ['btnToggleEncrypt', toggleEncryptMode],
     ['btnSaveScenario', () => saveScenarioToFile(false)],
     ['btnSaveAsScenario', () => saveScenarioToFile(true)],
     ['btnLoadScenario', openScenarioFromFile],
@@ -4734,6 +5686,10 @@
     ['btnSolveMax', optimizeToMaximum],
     ['btnApplyUpdate', applyManualUpdate],
     ['btnAddStage', addStage],
+    ['btnAddLumpSum', addLumpSumEvent],
+    ['btnPinBaseline', pinBaselineScenario],
+    ['btnClearBaseline', clearBaselineScenario],
+    ['btnToggleChartView', toggleChartView],
     ['btnToggleChartMode', toggleChartType],
     ['btnRunMC', runMonteCarloSimulation],
     ['ledgerFilterAll', () => setLedgerFilter('all')],
@@ -4777,6 +5733,30 @@
       if (!btn || !btn.dataset) return;
       const idx = parseInt(btn.dataset.stageIdx, 10);
       if (!isNaN(idx)) removeStage(idx);
+    });
+  }
+
+  const lumpContainerEl = document.getElementById('lumpSumsContainer');
+  if (lumpContainerEl && typeof lumpContainerEl.addEventListener === 'function') {
+    lumpContainerEl.addEventListener('change', (e) => {
+      const target = e.target;
+      if (!target || !target.dataset) return;
+      const idx = parseInt(target.dataset.lumpIdx, 10);
+      const field = target.dataset.lumpField;
+      if (isNaN(idx) || !lumpSums[idx]) return;
+      if (field === 'name') lumpSums[idx].name = String(target.value || '').trim().slice(0, 80) || 'Lump-Sum Event';
+      else if (field === 'age') lumpSums[idx].age = Math.max(20, Math.min(105, Math.round(Number(target.value) || 60)));
+      else if (field === 'amount') lumpSums[idx].amount = Math.max(-50000000, Math.min(50000000, Math.round(Number(target.value) || 0)));
+      markPlanDirty();
+      markMeterStale('Lump-sum event updated — re-run stress test or re-solve.');
+      renderLumpSumsUI();
+      recalculate();
+    });
+    lumpContainerEl.addEventListener('click', (e) => {
+      const btn = (e.target && e.target.closest) ? e.target.closest('[data-lump-action="remove"]') : null;
+      if (!btn || !btn.dataset) return;
+      const idx = parseInt(btn.dataset.lumpIdx, 10);
+      if (!isNaN(idx)) removeLumpSumEvent(idx);
     });
   }
 
@@ -4946,6 +5926,41 @@
         { label: 'Ben Felix: Sequence of Returns', url: 'https://www.youtube.com/@BenFelixCSI/search?query=sequence+of+returns' },
         { label: 'TaxTips: OAS Clawback Guide', url: 'https://www.taxtips.ca/seniors/oas-clawback.htm' }
       ]
+    },
+    marginAcb: {
+      title: 'Margin Adjusted Cost Base (ACB %)',
+      body: 'Tracks unrealized capital gains automatically inside the calculator \u2014 no manual year-over-year tracking needed. 100% means your starting Margin balance has no existing unrealized gain; e.g., 60% means 40% is unrealized gain.',
+      tip: 'Only ongoing dividend yield (~2%/yr) is taxed annually. On withdrawal or death, only 50% of the gain portion is taxable.',
+      links: [
+        { label: 'TaxTips: BC Tax & Capital Gains', url: 'https://www.taxtips.ca/taxrates/bc.htm' },
+        { label: 'Parallel Wealth: Non-Reg Accounts', url: 'https://www.youtube.com/@ParallelWealth/search?query=TFSA+non-registered' }
+      ]
+    },
+    partTimeIncome: {
+      title: 'Early-Retirement Part-Time Income',
+      body: 'Optional casual or consulting income between retirement and the Stop Age. Cuts portfolio withdrawals during the highest-risk first 5 years, reduces CPP zero-year dilution, and earns new RRSP room up to age 71.',
+      tip: 'Even $15k\u2013$20k/yr for 3\u20135 years often protects early retirement as much as an extra $200k+ in upfront savings.',
+      links: [
+        { label: 'CRA: When to Start CPP', url: 'https://www.canada.ca/en/services/benefits/publicpensions/cpp/cpp-benefit/when-start.html' },
+        { label: 'Ben Felix: Safe Withdrawal Rates', url: 'https://www.youtube.com/@BenFelixCSI/search?query=safe+withdrawal+rate' }
+      ]
+    },
+    lumpSums: {
+      title: 'One-Time Lump-Sum Cash Flows',
+      body: 'Model big one-time events at a specific Partner 1 age without skewing your ongoing spending stages. Use negative numbers for expenses (e.g., -$45,000 vehicle) and positive numbers for tax-free windfalls (e.g., +$150,000 downsizing/inheritance).',
+      tip: 'Windfalls offset that year\'s spending shortfall first, then flow to LOC payoff, TFSA room, and Margin (+ACB).',
+      links: [
+        { label: 'Parallel Wealth: Retirement Income', url: 'https://www.youtube.com/@ParallelWealth/search?query=retirement+income' },
+        { label: 'CRA: TFSA Room & Rules', url: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/tax-free-savings-account.html' }
+      ]
+    },
+    encryptSave: {
+      title: 'Optional AES-GCM File Encryption',
+      body: 'Toggle to encrypt your saved .json file locally using Web Crypto AES-GCM-256 (PBKDF2-SHA256, 250,000 iterations). Ideal when storing your scenario file in Google Drive or shared cloud folders.',
+      tip: 'Encryption runs 100% offline in your browser. Opening an encrypted file automatically prompts for your passphrase.',
+      links: [
+        { label: 'CRA: Protecting Personal Info', url: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans.html' }
+      ]
     }
   };
 
@@ -5063,6 +6078,7 @@
   autosaveReady = true;
   if (!restoredAutosave) {
     suppressAutosave = true;
+    renderLumpSumsUI();
     recalculate();
     suppressAutosave = false;
   }

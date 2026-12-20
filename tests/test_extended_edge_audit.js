@@ -560,8 +560,9 @@ console.log('=== Test Suite: Extended Edge, Scenario, Statutory & Schema Audit =
   const pf = new Set(h.get('profileFields'));
   const numLim = h.get('IMPORT_NUMERIC_LIMITS');
   const enumLim = h.get('IMPORT_ENUM_ALLOWLISTS');
+  const nonProfileControls = new Set(['importFile', 'cryptoPassInput', 'cryptoPassConfirm']);
   for (const m of bodyHtml.matchAll(/<(input|select)\b[^>]*\bid=["']([^"']+)["']/g)) {
-    if (m[2] !== 'importFile') {
+    if (!nonProfileControls.has(m[2])) {
       assert(pf.has(m[2]), `Static control #${m[2]} missing from profileFields`);
     }
   }

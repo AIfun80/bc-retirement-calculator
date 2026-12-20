@@ -211,7 +211,7 @@ console.log('=== Test Suite: Partner 1 Spousal RRSP (P2 Funded) & CRA 3-Year Att
 
   // Ledger HTML column invariant (still strictly 18 <th> headers!)
   const html = fs.readFileSync(FILE, 'utf8');
-  const thCount = (html.match(/<th[\s>]/g) || []).length;
+  const thCount = (html.match(/<thead>[\s\S]*?<\/thead>/)[0].match(/<th[\s>]/g) || []).length;
   assert.strictEqual(thCount, 18, `Ledger table must preserve strictly 18 header columns, found ${thCount}`);
   assert.ok(html.includes('Spousal RRSP Draw') && html.includes('Spousal Attrib->P2'), 'CSV export must include Spousal RRSP columns');
   console.log('PASS [6]: Conservation across all years, JSON save/load, security clamping, 18-col ledger & CSV verified');

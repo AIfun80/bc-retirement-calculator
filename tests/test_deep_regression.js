@@ -288,14 +288,14 @@ try {
   hDefault.get('exportProfileJSON')();
   const blobText = hDefault.ctx.Blob.lastText;
   const data = hDefault.get('getProfileData')();
-  if (data.version !== '8.1.0' || !data.retireAge) profileOk = false;
+  if (data.version !== '8.2.0' || !data.retireAge) profileOk = false;
 } catch (e) {
   profileOk = false;
 }
 report.workflowChecks.push({
-  feature: 'JSON Profile Serialization (version 8.1.0)',
+  feature: 'JSON Profile Serialization (version 8.2.0)',
   pass: profileOk,
-  details: `Profile data serialized with version 8.1.0 and valid fields.`
+  details: `Profile data serialized with version 8.2.0 and valid fields.`
 });
 
 // 4.4 CSV Ledger Export
